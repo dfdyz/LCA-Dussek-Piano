@@ -1,0 +1,18 @@
+{
+  "type": "ywzj_midi:keyboard",
+  "name": "dussek_grand_a",
+  "family": "keyboard",
+  "item_type": "entity",
+  "structure_model": "ywzj_midi:instrument/d274",
+  "portable": false,
+  "loop": false,
+  "key_start": "a1",
+  "key_end": "c8",
+  "variants": [
+    {"name": "raw", "loop": false, "key_start": "a1", "key_end": "c8"},
+    {"name": "grand_b", "loop": false, "key_start": "a1", "key_end": "c8"},
+    {"name": "grand_c", "loop": false, "key_start": "a1", "key_end": "c8"},
+    {"name": "grand_d", "loop": false, "key_start": "a1", "key_end": "c8"},
+    {"name": "grand_e", "loop": false, "key_start": "a1", "key_end": "c8"}
+  ]
+}

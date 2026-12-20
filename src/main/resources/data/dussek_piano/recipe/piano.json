@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PPP",
+    "QNQ",
+    "PGP"
+  ],
+  "key": {
+    "P": {
+      "tag": "minecraft:planks"
+    },
+    "Q": {
+      "item": "minecraft:quartz"
+    },
+    "N": {
+      "item": "minecraft:note_block"
+    },
+    "G": {
+      "item": "minecraft:gold_ingot"
+    }
+  },
+  "result": {
+    "id": "ywzj_midi:instrument_entity_item",
+    "components": {
+      "minecraft:custom_data": { "instrument_id": "ywzj_midi:dussek_grand_a" },
+      "minecraft:custom_name": "{\"translate\":\"instrument.ywzj_midi.dussek_grand_a\"}"
+    },
+    "count": 1
+  }
+}
