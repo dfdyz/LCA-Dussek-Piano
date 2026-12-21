@@ -1,3 +1,6 @@
 [submodule "vendor/dussek"]
 	path = vendor/dussek
 	url = https://github.com/ccoors/dussek.git
+[submodule "vendor/surge"]
+	path = vendor/surge
+	url = https://github.com/surge-synthesizer/surge.git

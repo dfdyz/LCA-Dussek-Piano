@@ -53,8 +53,7 @@ def buildDussekNative = tasks.register('buildDussekNative', Exec) {
 }
 tasks.register('nativeBuild') { dependsOn buildDussekNative }
 
-def defaultSurge = file('vendor/surge/CMakeLists.txt').isFile() ? 'vendor/surge' : '../surge'
-def surgeSource = file(providers.gradleProperty('surgeSource').getOrElse(defaultSurge))
+def surgeSource = file(providers.gradleProperty('surgeSource').getOrElse('vendor/surge'))
 def surgeFactory = new File(surgeSource, 'resources/data/patches_factory')
 def factoryIndex = layout.buildDirectory.file('surge-index/factory.tsv')
 def waves = new File(surgeSource, 'resources/data/wavetables')
@@ -306,6 +305,7 @@ if (ldTest) {
 }
 
 dependencies {
+    // 自动化AI测试框架
     uiTestImplementation sourceSets.main.output
     uiTestImplementation files('lib/ldlib2-neoforge-1.21.1-2.2.50-all.jar')
 

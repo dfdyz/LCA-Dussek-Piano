@@ -1,7 +1,6 @@
 ### Gradle ###
 native/target/
 native-surge/target/
-/vendor/surge/
 .gradle
 build/
 !gradle/wrapper/gradle-wrapper.jar

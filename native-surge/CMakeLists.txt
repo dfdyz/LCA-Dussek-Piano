@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.22)
 project(surge_jni VERSION 1.4.1 LANGUAGES C CXX)
 
 find_package(JNI REQUIRED)
-set(SURGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../surge" CACHE PATH "Surge XT source tree")
+set(SURGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../vendor/surge" CACHE PATH "Surge XT source tree")
 get_filename_component(SURGE_SOURCE_DIR "${SURGE_SOURCE_DIR}" ABSOLUTE)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 set(CMAKE_CXX_STANDARD 20)

@@ -1,10 +1,10 @@
 
 # lca-dussek-piano
 
-Initialize the pinned Dussek engine, Grand A–E instruments and Surge XT 1.4.1 after cloning.
+After cloning, initialize the Dussek and Surge XT Git submodules. The preparation script checks out the Surge revision recorded by the parent repository and initializes the 17 dependencies used by the headless engine.
 
 ```sh
-git submodule update --init vendor/dussek
+git submodule update --init vendor/dussek vendor/surge
 python tools/prepare_surge.py
 ```
 
@@ -18,7 +18,7 @@ Use JDK 21, Rust supporting edition 2024, CMake 3.22+ and a C++20 compiler. Run 
 
 For Java and UI changes run `./gradlew build`. Both native outputs survive `clean`. Rerun the corresponding native task after changing Rust, C++, JNI bindings or bundled Surge data. The first CMake configure fetches a pinned dr_flac header. Windows x86_64 is tested. `-PserverOnly` omits the Surge client library and bundle.
 
-An existing Surge checkout can be verified with `python tools/prepare_surge.py --check ../surge` and selected with `-PsurgeSource=../surge`. Gradle looks in vendor/surge first and then ../surge. Regenerate the editor connector table with `python tools/export_surge_skin.py` when updating the upstream skin. Run all three in-game scenarios with `./gradlew runUiTest -PldTest=group:dussek_piano` or select one with `-PldTest=conductor`, `-PldTest=grand_a` or `-PldTest=surge_xt`.
+Gradle, CMake and the skin exporter default to `vendor/surge`. An alternate checkout can be verified with `python tools/prepare_surge.py --check ../surge` and selected with `-PsurgeSource=../surge`. Regenerate the editor connector table with `python tools/export_surge_skin.py` when updating the upstream skin. Run all three in-game scenarios with `./gradlew runUiTest -PldTest=group:dussek_piano` or select one with `-PldTest=conductor`, `-PldTest=grand_a` or `-PldTest=surge_xt`.
 
 Place Surge XT from the concert tab and open the instrument to play or edit its patch. Factory presets and shared edits are stored with the instrument. The parameter card copies those settings. The tuning lever applies a card held in the offhand to the same instrument type. Local FXP files and scripts belong in `config/dussek_piano/surge/local`. Export local work before leaving the world. Custom PCM tables use content hashes and a client cache for transfer between worlds.
 

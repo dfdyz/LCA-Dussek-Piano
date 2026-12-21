@@ -7,8 +7,6 @@ from xml.etree import ElementTree
 
 MOD = Path(__file__).resolve().parents[1]
 DEFAULT_SOURCE = MOD / "vendor/surge"
-if not (DEFAULT_SOURCE / "CMakeLists.txt").is_file():
-    DEFAULT_SOURCE = MOD.parent / "surge"
 DEFAULT_OUTPUT = MOD / "src/main/ui/surge/connectors.tsv"
 
 

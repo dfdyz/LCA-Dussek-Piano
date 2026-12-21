@@ -4,7 +4,7 @@
 
 ## 复现
 
-在 mod 目录使用 PowerShell，JAVA_HOME 指向 JDK 21。先准备相邻 surge 源码和子模块。首次配置时 CMake 会用 Git 拉取固定版本的 dr_libs，通过 dr_flac 解码工厂 IR。下面的命令用 Gradle 打包的资源执行独立 Java 程序。性能测试关闭 JNI 检查，固定 128 MiB Java 堆。
+在 mod 目录使用 PowerShell，JAVA_HOME 指向 JDK 21。先执行 `python tools/prepare_surge.py` 初始化 vendor/surge 和所需子模块。首次配置时 CMake 会用 Git 拉取固定版本的 dr_libs，通过 dr_flac 解码工厂 IR。下面的命令用 Gradle 打包的资源执行独立 Java 程序。性能测试关闭 JNI 检查，固定 128 MiB Java 堆。
 
 ~~~powershell
 .\gradlew.bat bundleSurge
