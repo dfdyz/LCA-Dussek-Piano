@@ -1,14 +1,26 @@
 package com.dfdyz.dpiano.client;
 
 import com.dfdyz.dpiano.DussekPiano;
-import com.dfdyz.dpiano.audio.DussekSynth.Tone;
-import com.dfdyz.dpiano.PianoProfile;
-import net.minecraft.nbt.CompoundTag;
+import com.dfdyz.dpiano.client.audio.PianoSound;
+import com.dfdyz.dpiano.client.screen.PianoRollScreen;
+import com.dfdyz.dpiano.client.screen.SettingsPanel;
+import com.dfdyz.dpiano.common.component.Tone;
+import com.dfdyz.dpiano.registries.ModAttachments;
+import com.dfdyz.dpiano.registries.ModComponents;
+import com.dfdyz.dpiano.registries.ModInstruments;
+import com.dfdyz.dpiano.registries.ModItems;
 import com.lowdragmc.lowdraglib2.registry.RegistrationEnvironment;
 import com.lowdragmc.lowdraglib2.registry.annotation.LDLRegisterClient;
 import com.lowdragmc.lowdraglib2.uitest.*;
+import com.sighs.apricityui.event.Event;
+import com.sighs.apricityui.event.MouseEvent;
+import com.sighs.apricityui.layout.Position;
+import java.io.File;
+import java.io.IOException;
+import javax.sound.midi.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -23,13 +35,6 @@ import org.ywzj.midi.entity.InstrumentEntity;
 import org.ywzj.midi.gui.screen.ClavichordScreen;
 import org.ywzj.midi.storage.MidiFiles;
 import org.ywzj.midi.util.MidiUtils;
-import com.sighs.apricityui.event.Event;
-import com.sighs.apricityui.event.MouseEvent;
-import com.sighs.apricityui.layout.Position;
-
-import javax.sound.midi.*;
-import java.io.File;
-import java.io.IOException;
 
 @LDLRegisterClient(name = "grand_a", group = "dussek_piano", registry = UIScenario.REGISTRY,
         environment = RegistrationEnvironment.DEV_ONLY)
@@ -43,7 +48,7 @@ public class PianoScenario implements UIScenario {
         options.requiresWorld(true).guiScale(3).defaultSettleMs(50).defaultTimeoutMs(12000);
     }
 
-    private static File score() {
+    static File score() {
         try {
             File file = File.createTempFile("grand-a", ".mid", MidiFiles.MID_PATH);
             file.deleteOnExit();
@@ -72,15 +77,19 @@ public class PianoScenario implements UIScenario {
     }
 
     private void place(ScenarioBuilder s, int index, BlockPos floor) {
+        placeGrand(s, floor, piano -> entities[index] = piano);
+    }
+
+    static void placeGrand(ScenarioBuilder s, BlockPos floor, java.util.function.Consumer<InstrumentEntity> placed) {
         s.setBlock(floor, Blocks.STONE).server("equip concert item", sc -> {
-            var instrument = AllInstruments.fromId(DussekPiano.GRAND_A);
+            var instrument = AllInstruments.fromId(ModInstruments.GRAND_A);
             sc.player().setItemInHand(InteractionHand.MAIN_HAND, AllInstruments.createCreativeTabStacks(instrument).getFirst());
         }).useBlock(floor).server("clear hand", sc -> sc.player().setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY))
                 .waitUntil("D-274 structure loaded", ctx -> {
                     for (var entity : ctx.mc().level.entitiesForRendering()) {
                         if (entity instanceof InstrumentEntity piano && piano.blockPosition().equals(floor.above())
-                                && DussekPiano.GRAND_A.equals(piano.getInstrumentId()) && !piano.getOBBs().isEmpty()) {
-                            entities[index] = piano;
+                                && ModInstruments.GRAND_A.equals(piano.getInstrumentId()) && !piano.getOBBs().isEmpty()) {
+                            placed.accept(piano);
                             return true;
                         }
                     }
@@ -107,7 +116,7 @@ public class PianoScenario implements UIScenario {
         }).waitUntil("loaded " + tone.label, ctx -> sounds[index].stream.loadedTone() == tone);
     }
 
-    private void seek(PianoRollScreen screen, int value) {
+    static void seek(PianoRollScreen screen, int value) {
         var progress = screen.getLinkedDocument().getElementById("progress");
         progress.setValue(Integer.toString(value));
         progress.dispatchEvent(new Event(progress, "input"));
@@ -218,7 +227,7 @@ public class PianoScenario implements UIScenario {
                 .waitUntil("backward note before tempo change", ctx -> synced(ctx.screenAs(PianoRollScreen.class), 1000, 75))
                 .waitUntil("next faster note", ctx -> synced(ctx.screenAs(PianoRollScreen.class), 1250, 74))
                 .check("profile persisted", ctx -> {
-                    var profile = entities[0].getData(DussekPiano.PROFILE);
+                    var profile = entities[0].getData(ModAttachments.PROFILE);
                     var settings = profile.settings();
                     return profile.tone() == Tone.GRAND_E && settings.room() == 2.5 && settings.dynamics() == 34.8 && settings.curve().size() == 3
                             && settings.volume() == 1.5 && settings.tuning().regulation().pitch() == 442
@@ -236,25 +245,25 @@ public class PianoScenario implements UIScenario {
             var piano = (InstrumentEntity) sc.level().getEntity(entities[0].getId());
             CompoundTag tag = new CompoundTag();
             piano.saveWithoutId(tag);
-            var restored = new InstrumentEntity(sc.level(), DussekPiano.GRAND_A, "dussek_grand_a");
+            var restored = new InstrumentEntity(sc.level(), ModInstruments.GRAND_A, "dussek_grand_a");
             restored.load(tag);
-            if (!restored.getData(DussekPiano.PROFILE).equals(entities[0].getData(DussekPiano.PROFILE))) {
+            if (!restored.getData(ModAttachments.PROFILE).equals(entities[0].getData(ModAttachments.PROFILE))) {
                 throw new AssertionError("Entity settings lost on reload");
             }
-            sc.player().setItemInHand(InteractionHand.MAIN_HAND, DussekPiano.PARAMETER_CARD.get().getDefaultInstance());
-        }).waitUntil("blank card in hand", ctx -> ctx.requirePlayer().getMainHandItem().is(DussekPiano.PARAMETER_CARD.get()))
+            sc.player().setItemInHand(InteractionHand.MAIN_HAND, ModItems.PARAMETER_CARD.get().getDefaultInstance());
+        }).waitUntil("blank card in hand", ctx -> ctx.requirePlayer().getMainHandItem().is(ModItems.PARAMETER_CARD.get()))
                 .step("copy grand", ctx -> ctx.mc().gameMode.interact(ctx.requirePlayer(), entities[0], InteractionHand.MAIN_HAND))
-                .waitUntil("card received full profile", ctx -> entities[0].getData(DussekPiano.PROFILE)
-                        .equals(ctx.requirePlayer().getMainHandItem().get(DussekPiano.CARD_DATA.get())))
+                .waitUntil("card received full profile", ctx -> entities[0].getData(ModAttachments.PROFILE)
+                        .equals(ctx.requirePlayer().getMainHandItem().get(ModComponents.CARD_DATA.get())))
                 .check("copy did not open piano", ctx -> ctx.mc().screen == null)
                 .server("reload card from NBT and equip lever", sc -> {
                     var registry = sc.level().registryAccess();
                     var saved = sc.player().getMainHandItem().save(registry);
                     var card = ItemStack.parse(registry, saved).orElseThrow();
-                    sc.player().setItemInHand(InteractionHand.MAIN_HAND, DussekPiano.TUNING_TOOL.get().getDefaultInstance());
+                    sc.player().setItemInHand(InteractionHand.MAIN_HAND, ModItems.TUNING_TOOL.get().getDefaultInstance());
                     sc.player().setItemInHand(InteractionHand.OFF_HAND, card);
-                }).waitUntil("lever and card equipped", ctx -> ctx.requirePlayer().getMainHandItem().is(DussekPiano.TUNING_TOOL.get())
-                        && ctx.requirePlayer().getOffhandItem().has(DussekPiano.CARD_DATA.get()))
+                }).waitUntil("lever and card equipped", ctx -> ctx.requirePlayer().getMainHandItem().is(ModItems.TUNING_TOOL.get())
+                        && ctx.requirePlayer().getOffhandItem().has(ModComponents.CARD_DATA.get()))
                 .check("tuning tool and saved card tooltips", ctx -> {
                     var player = ctx.requirePlayer();
                     var context = net.minecraft.world.item.Item.TooltipContext.of(player.level());
@@ -263,11 +272,11 @@ public class PianoScenario implements UIScenario {
                     var lever = player.getMainHandItem().getTooltipLines(context, player, flag);
                     return card.size() >= 5 && lever.size() >= 3 && card.stream().anyMatch(line -> line.getString().contains(Tone.GRAND_E.label));
                 })
-                .check("target initially distinct", ctx -> entities[1].getData(DussekPiano.PROFILE).tone() == Tone.GRAND_B)
+                .check("target initially distinct", ctx -> entities[1].getData(ModAttachments.PROFILE).tone() == Tone.GRAND_B)
                 .step("apply card", ctx -> ctx.mc().gameMode.interact(ctx.requirePlayer(), entities[1], InteractionHand.MAIN_HAND))
-                .waitUntil("second piano received full profile", ctx -> entities[0].getData(DussekPiano.PROFILE)
-                        .equals(entities[1].getData(DussekPiano.PROFILE)))
-                .check("card reusable", ctx -> ctx.mc().screen == null && ctx.requirePlayer().getOffhandItem().has(DussekPiano.CARD_DATA.get()))
+                .waitUntil("second piano received full profile", ctx -> entities[0].getData(ModAttachments.PROFILE)
+                        .equals(entities[1].getData(ModAttachments.PROFILE)))
+                .check("card reusable", ctx -> ctx.mc().screen == null && ctx.requirePlayer().getOffhandItem().has(ModComponents.CARD_DATA.get()))
                 .server("craft a blank card", sc -> {
                     var level = sc.level();
                     var recipes = level.getRecipeManager();
@@ -277,8 +286,8 @@ public class PianoScenario implements UIScenario {
                     var input = CraftingInput.of(3, 3, grid);
                     var recipe = recipes.getRecipeFor(RecipeType.CRAFTING, input, level).orElseThrow().value();
                     var blank = recipe.assemble(input, level.registryAccess());
-                    if (!blank.is(DussekPiano.PARAMETER_CARD.get()) || blank.getCount() != 1
-                            || blank.has(DussekPiano.CARD_DATA.get()) || !card.has(DussekPiano.CARD_DATA.get())) {
+                    if (!blank.is(ModItems.PARAMETER_CARD.get()) || blank.getCount() != 1
+                            || blank.has(ModComponents.CARD_DATA.get()) || !card.has(ModComponents.CARD_DATA.get())) {
                         throw new AssertionError("Expected a separate blank card");
                     }
                     grid.set(0, Items.DIRT.getDefaultInstance());
@@ -288,24 +297,24 @@ public class PianoScenario implements UIScenario {
                     if (recipe.matches(CraftingInput.of(3, 3, grid), level)) throw new AssertionError("Blank card accepted");
                     sc.player().setItemInHand(InteractionHand.OFF_HAND, blank);
                 })
-                .waitUntil("empty offhand card", ctx -> !ctx.requirePlayer().getOffhandItem().has(DussekPiano.CARD_DATA.get()))
+                .waitUntil("empty offhand card", ctx -> !ctx.requirePlayer().getOffhandItem().has(ModComponents.CARD_DATA.get()))
                 .step("try empty card", ctx -> ctx.mc().gameMode.interact(ctx.requirePlayer(), entities[1], InteractionHand.MAIN_HAND))
                 .frames(8).check("blank card cannot erase settings", ctx -> ctx.mc().screen == null
-                        && entities[1].getData(DussekPiano.PROFILE).tone() == Tone.GRAND_E)
+                        && entities[1].getData(ModAttachments.PROFILE).tone() == Tone.GRAND_E)
                 .server("move cleared card to main hand", sc -> {
                     sc.player().setItemInHand(InteractionHand.MAIN_HAND, sc.player().getOffhandItem());
                     sc.player().setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
-                }).waitUntil("cleared card ready", ctx -> ctx.requirePlayer().getMainHandItem().is(DussekPiano.PARAMETER_CARD.get()))
+                }).waitUntil("cleared card ready", ctx -> ctx.requirePlayer().getMainHandItem().is(ModItems.PARAMETER_CARD.get()))
                 .step("reuse cleared card", ctx -> ctx.mc().gameMode.interact(ctx.requirePlayer(), entities[0], InteractionHand.MAIN_HAND))
-                .waitUntil("cleared card accepts profile", ctx -> entities[0].getData(DussekPiano.PROFILE)
-                        .equals(ctx.requirePlayer().getMainHandItem().get(DussekPiano.CARD_DATA.get())))
+                .waitUntil("cleared card accepts profile", ctx -> entities[0].getData(ModAttachments.PROFILE)
+                        .equals(ctx.requirePlayer().getMainHandItem().get(ModComponents.CARD_DATA.get())))
                 .server("put tools away", sc -> {
                     sc.player().setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
                     sc.player().setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
                 }).waitUntil("empty hand", ctx -> ctx.requirePlayer().getMainHandItem().isEmpty());
         open(s, 1);
         s.check("target engine uses card", ctx -> sounds[1].stream.loadedTone() == Tone.GRAND_E
-                && sounds[1].stream.settings.equals(entities[0].getData(DussekPiano.PROFILE).settings()))
+                && sounds[1].stream.settings.equals(entities[0].getData(ModAttachments.PROFILE).settings()))
                 .check("cached screen uses card", ctx -> ctx.screenAs(ClavichordScreen.class)
                         .getLinkedDocument().getElementById("variant").getSelectedIndex() == 5);
     }
@@ -327,7 +336,7 @@ public class PianoScenario implements UIScenario {
                 sc.level().setBlockAndUpdate(pos, Blocks.SPRUCE_PLANKS.defaultBlockState());
             }
         }).teleportPlayer(9.5, 65, 6.5, 0, 15)
-                .check("concert model resolved", ctx -> ClientAssetsManager.INSTANCE.getInstrumentDisplay(DussekPiano.GRAND_A)
+                .check("concert model resolved", ctx -> ClientAssetsManager.INSTANCE.getInstrumentDisplay(ModInstruments.GRAND_A)
                         .orElseThrow().getModel() != null);
         place(s, 0, new BlockPos(7, 64, 8));
         place(s, 1, new BlockPos(11, 64, 8));
@@ -396,7 +405,7 @@ public class PianoScenario implements UIScenario {
                     var sound = sounds[1];
                     var listener = ctx.requirePlayer().position();
                     var virtual = new Vec3(sound.getX(), sound.getY(), sound.getZ());
-                    return ctx.mc().getSoundManager().isActive(sound)
+                    return sound.isActive()
                             && Math.abs(sound.getVolume() - MidiUtils.velocityVolume(90)) < 0.0001f
                             && virtual.distanceTo(listener) < sound.getSound().getAttenuationDistance()
                             && virtual.distanceTo(listener.lerp(entities[1].position(), 1.0 / 3)) < 0.01;

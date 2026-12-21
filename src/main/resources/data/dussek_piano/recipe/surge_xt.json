@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["RCR", "QNQ", "PIP"],
+  "key": {
+    "P": {"tag": "minecraft:planks"},
+    "Q": {"item": "minecraft:quartz"},
+    "N": {"item": "minecraft:note_block"},
+    "R": {"item": "minecraft:redstone"},
+    "C": {"item": "minecraft:comparator"},
+    "I": {"item": "minecraft:iron_ingot"}
+  },
+  "result": {
+    "id": "ywzj_midi:instrument_entity_item",
+    "components": {
+      "minecraft:custom_data": {"instrument_id": "ywzj_midi:surge_xt"},
+      "minecraft:custom_name": "{\"translate\":\"instrument.ywzj_midi.surge_xt\"}"
+    }
+  }
+}

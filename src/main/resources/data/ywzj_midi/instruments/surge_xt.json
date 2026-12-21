@@ -1,0 +1,12 @@
+{
+  "type": "ywzj_midi:keyboard",
+  "name": "surge_xt",
+  "family": "keyboard",
+  "item_type": "entity",
+  "structure_model": "ywzj_midi:instrument/surge_xt",
+  "portable": false,
+  "loop": false,
+  "key_start": "c2",
+  "key_end": "c6",
+  "variants": [{"name": "raw", "loop": false, "key_start": "c2", "key_end": "c6"}]
+}

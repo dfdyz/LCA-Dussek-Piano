@@ -1,0 +1,68 @@
+{
+  "format_version": "1.12.0",
+  "minecraft:geometry": [
+    {
+      "description": {
+        "identifier": "geometry.surge_xt.structure",
+        "texture_width": 16,
+        "texture_height": 16,
+        "visible_bounds_width": 4,
+        "visible_bounds_height": 2,
+        "visible_bounds_offset": [
+          0,
+          0.2,
+          0
+        ]
+      },
+      "bones": [
+        {
+          "name": "root",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -17.6,
+                0,
+                -7.1
+              ],
+              "size": [
+                35.2,
+                2.5,
+                14.2
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            },
+            {
+              "origin": [
+                -17.6,
+                2.5,
+                -7.1
+              ],
+              "size": [
+                35.2,
+                1.1,
+                7.9
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            }
+          ],
+          "rotation": [
+            0,
+            180,
+            0
+          ]
+        }
+      ]
+    }
+  ]
+}

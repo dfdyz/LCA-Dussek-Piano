@@ -36,7 +36,7 @@ struct Grand {
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_dfdyz_dpiano_audio_DussekSynth_loadGrand(
+pub extern "system" fn Java_com_dfdyz_dpiano_client_audio_DussekSynth_loadGrand(
     mut env: JNIEnv,
     _: JClass,
     path: JString,
@@ -66,7 +66,7 @@ pub extern "system" fn Java_com_dfdyz_dpiano_audio_DussekSynth_loadGrand(
 
 // The owner joins both builder threads before releasing this cache.
 #[no_mangle]
-pub unsafe extern "system" fn Java_com_dfdyz_dpiano_audio_DussekSynth_freeGrand(
+pub unsafe extern "system" fn Java_com_dfdyz_dpiano_client_audio_DussekSynth_freeGrand(
     _: JNIEnv,
     _: JClass,
     cache: jlong,
@@ -145,7 +145,7 @@ fn grand(
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_com_dfdyz_dpiano_audio_DussekSynth_create(
+pub unsafe extern "system" fn Java_com_dfdyz_dpiano_client_audio_DussekSynth_create(
     mut env: JNIEnv,
     _: JClass,
     cache: jlong,
@@ -183,7 +183,7 @@ pub unsafe extern "system" fn Java_com_dfdyz_dpiano_audio_DussekSynth_create(
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_com_dfdyz_dpiano_audio_DussekSynth_provisional(
+pub unsafe extern "system" fn Java_com_dfdyz_dpiano_client_audio_DussekSynth_provisional(
     _: JNIEnv,
     _: JClass,
     handle: jlong,
@@ -192,7 +192,7 @@ pub unsafe extern "system" fn Java_com_dfdyz_dpiano_audio_DussekSynth_provisiona
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_com_dfdyz_dpiano_audio_DussekSynth_original(
+pub unsafe extern "system" fn Java_com_dfdyz_dpiano_client_audio_DussekSynth_original(
     env: JNIEnv,
     _: JClass,
     handle: jlong,
@@ -205,7 +205,7 @@ pub unsafe extern "system" fn Java_com_dfdyz_dpiano_audio_DussekSynth_original(
 
 // Both handles belong exclusively to the synthesis worker during handover.
 #[no_mangle]
-pub unsafe extern "system" fn Java_com_dfdyz_dpiano_audio_DussekSynth_adopt(
+pub unsafe extern "system" fn Java_com_dfdyz_dpiano_client_audio_DussekSynth_adopt(
     _: JNIEnv,
     _: JClass,
     next: jlong,
@@ -226,7 +226,7 @@ pub unsafe extern "system" fn Java_com_dfdyz_dpiano_audio_DussekSynth_adopt(
 
 // Only DussekSynth owns the handle and its two disjoint direct buffers.
 #[no_mangle]
-pub unsafe extern "system" fn Java_com_dfdyz_dpiano_audio_DussekSynth_process(
+pub unsafe extern "system" fn Java_com_dfdyz_dpiano_client_audio_DussekSynth_process(
     mut env: JNIEnv,
     _: JClass,
     handle: jlong,
@@ -280,7 +280,7 @@ pub unsafe extern "system" fn Java_com_dfdyz_dpiano_audio_DussekSynth_process(
 
 // Called between blocks on the engine owner thread, only when the UI requests a frame.
 #[no_mangle]
-pub unsafe extern "system" fn Java_com_dfdyz_dpiano_audio_DussekSynth_snapshot(
+pub unsafe extern "system" fn Java_com_dfdyz_dpiano_client_audio_DussekSynth_snapshot(
     mut env: JNIEnv,
     _: JClass,
     handle: jlong,
@@ -326,7 +326,7 @@ pub unsafe extern "system" fn Java_com_dfdyz_dpiano_audio_DussekSynth_snapshot(
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_com_dfdyz_dpiano_audio_DussekSynth_controls(
+pub unsafe extern "system" fn Java_com_dfdyz_dpiano_client_audio_DussekSynth_controls(
     mut env: JNIEnv,
     _: JClass,
     handle: jlong,
@@ -367,7 +367,7 @@ pub unsafe extern "system" fn Java_com_dfdyz_dpiano_audio_DussekSynth_controls(
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_dfdyz_dpiano_audio_DussekSynth_plot(
+pub extern "system" fn Java_com_dfdyz_dpiano_client_audio_DussekSynth_plot(
     mut env: JNIEnv,
     _: JClass,
     points: JString,
@@ -377,7 +377,15 @@ pub extern "system" fn Java_com_dfdyz_dpiano_audio_DussekSynth_plot(
         return;
     };
     let curve = VelocityCurve::parse(&String::from(text));
-    let values: [f32; 127] = std::array::from_fn(|i| curve.apply(i as u8 + 1) as f32);
+    let Ok(count) = env.get_array_length(&output) else {
+        return;
+    };
+    if count < 2 {
+        return;
+    }
+    let values: Vec<f32> = (0..count)
+        .map(|i| curve.at(1.0 + 126.0 * i as f64 / (count - 1) as f64) as f32)
+        .collect();
     let _ = env.set_float_array_region(&output, 0, &values);
 }
 
@@ -444,7 +452,7 @@ fn render(
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_com_dfdyz_dpiano_audio_DussekSynth_destroy(
+pub unsafe extern "system" fn Java_com_dfdyz_dpiano_client_audio_DussekSynth_destroy(
     _: JNIEnv,
     _: JClass,
     handle: jlong,

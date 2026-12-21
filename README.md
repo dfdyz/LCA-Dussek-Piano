@@ -1,13 +1,26 @@
 
 # lca-dussek-piano
 
-Initialize the pinned Dussek engine and Grand A–E instruments after cloning or pulling.
+Initialize the pinned Dussek engine, Grand A–E instruments and Surge XT 1.4.1 after cloning.
 
 ```sh
 git submodule update --init vendor/dussek
+python tools/prepare_surge.py
 ```
 
-Build with JDK 21 and a Rust toolchain supporting edition 2024 using `./gradlew build` (Windows `.\gradlew.bat build`).
+Build with JDK 21, Rust supporting edition 2024, CMake 3.22+ and a C++20 compiler using `./gradlew build` (Windows `.\gradlew.bat build`). The first CMake configure fetches a pinned dr_flac header. The JAR contains the native libraries for the build platform. Windows x86_64 is tested. `-PserverOnly` omits the Surge client library and bundle.
+
+An existing Surge checkout can be verified with `python tools/prepare_surge.py --check ../surge` and selected with `-PsurgeSource=../surge`. Gradle looks in vendor/surge first and then ../surge. Regenerate the editor connector table with `python tools/export_surge_skin.py` when updating the upstream skin. Run all three in-game scenarios with `./gradlew runUiTest -PldTest=group:dussek_piano` or select one with `-PldTest=conductor`, `-PldTest=grand_a` or `-PldTest=surge_xt`.
+
+Place Surge XT from the concert tab and open the instrument to play or edit its patch. Factory presets and shared edits are stored with the instrument. The parameter card copies those settings. The tuning lever applies a card held in the offhand to the same instrument type. Local FXP files and scripts belong in `config/dussek_piano/surge/local`. Export local work before leaving the world. Custom PCM tables use content hashes and a client cache for transfer between worlds.
+
+### Conductor and profiles
+
+Select Surge XT or Dussek on a YWZJ MIDI conductor part to edit its sound. Each player has independent settings per MIDI filename, part index, track name and instrument type. Performers on the same part share settings. A nearby keyboard supplies position and animation. A unique factory preset matching the track name initializes a new Surge part.
+
+World profiles use extensionless UUID files under `lca_daw/surge_cfg` and `lca_daw/dussek_cfg`. Export and upload through the conductor or aim at a placed instrument and run `/lca_daw export <name>` or `/lca_daw upload <name>`. Both use `config/lca_daw/profiles/`. Shared profiles contain structured edits and reference custom PCM tables by hash. Raw FXP and script snapshots stay local.
+
+Private single-player hosts can upload. Multiplayer uploads default to disabled. Set `allowProfileUploads = true` and list trusted player UUID strings in `trustedUploadPlayers` in `config/dussek_piano-server.toml` to enable them. On remote servers without write access, local edits persist under `config/lca_daw/local/`. Listeners hear the server profile or the initial preset.
 
 Installation information
 =======

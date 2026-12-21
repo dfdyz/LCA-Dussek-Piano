@@ -49,9 +49,102 @@ def nativeBuild = tasks.register('nativeBuild', Exec) {
     outputs.file("native/target/release/${library}")
 }
 
+def defaultSurge = file('vendor/surge/CMakeLists.txt').isFile() ? 'vendor/surge' : '../surge'
+def surgeSource = file(providers.gradleProperty('surgeSource').getOrElse(defaultSurge))
+def surgeFactory = new File(surgeSource, 'resources/data/patches_factory')
+def factoryIndex = layout.buildDirectory.file('surge-index/factory.tsv')
+def waves = new File(surgeSource, 'resources/data/wavetables')
+def waveIndex = layout.buildDirectory.file('surge-index/wavetables.txt')
+def indexSurge = tasks.register('indexSurge') {
+    inputs.dir(surgeFactory)
+    inputs.dir(waves)
+    outputs.file(waveIndex)
+    outputs.file(factoryIndex)
+    doLast {
+        def paths = []
+        waves.eachFileRecurse { wave ->
+            if (wave.isFile() && wave.name ==~ /(?i).*\.(wt|wav|wtscript)/) {
+                paths.add(waves.toPath().relativize(wave.toPath()).toString().replace('\\', '/'))
+            }
+        }
+        waveIndex.get().asFile.setText(paths.sort().join('\n') + '\n', 'UTF-8')
+        def digest = java.security.MessageDigest.getInstance('SHA-256')
+        def names = []
+        surgeFactory.eachFileRecurse { patch ->
+            if (patch.name.endsWith('.fxp')) {
+                names.add(surgeFactory.toPath().relativize(patch.toPath()).toString().replace('\\', '/'))
+            }
+        }
+        factoryIndex.get().asFile.withWriter('UTF-8') { writer ->
+            names.sort().each { name ->
+                def hash = digest.digest(new File(surgeFactory, name).bytes).encodeHex().toString()
+                writer.write(hash + '\t' + name + '\n')
+            }
+        }
+    }
+}
+if (!providers.gradleProperty('serverOnly').isPresent()) {
+    def surgeBuild = layout.buildDirectory.dir('native-surge').get().asFile
+    def surgeLibrary = System.mapLibraryName('surge_jni')
+    def jdk = javaToolchains.launcherFor(java.toolchain)
+    def configureSurge = tasks.register('configureSurge', Exec) {
+        environment 'JAVA_HOME', jdk.get().metadata.installationPath.asFile.absolutePath
+        commandLine 'cmake', '-S', 'native-surge', '-B', surgeBuild,
+                "-DSURGE_SOURCE_DIR=${surgeSource.absolutePath}", '-DCMAKE_BUILD_TYPE=Release', '-DSURGE_LUA_IMPL=puc'
+    }
+    def buildSurge = tasks.register('buildSurge', Exec) {
+        dependsOn configureSurge
+        environment 'JAVA_HOME', jdk.get().metadata.installationPath.asFile.absolutePath
+        commandLine 'cmake', '--build', surgeBuild, '--config', 'Release', '--target', 'surge_jni'
+    }
+    def bundleSurge = tasks.register('bundleSurge', Zip) {
+        dependsOn buildSurge
+        archiveFileName = 'bundle.zip'
+        destinationDirectory = layout.buildDirectory.dir('surge-bundle')
+        preserveFileTimestamps = false
+        reproducibleFileOrder = true
+        from(new File(surgeBuild, "bin/${surgeLibrary}"))
+        from(new File(surgeBuild, 'generated-waves')) { into 'data/dpiano-waves' }
+        from(new File(surgeSource, 'resources/data')) {
+            include 'patches_factory/**', 'wavetables/**', 'impulses_factory/**',
+                    'fx_presets/**', 'modulator_presets/**', 'tuning_library/**'
+            into 'data'
+        }
+    }
+    tasks.named('processResources') {
+        from(bundleSurge) { into "dussek_piano/surge/${arch}" }
+        from(new File(surgeSource, 'LICENSE')) { into 'dussek_piano/surge' }
+        from(new File(surgeSource, 'libs')) {
+            include '*/LICENSE*', '*/COPYING', 'sst/*/LICENSE*', 'eurorack/eurorack/stmlib/LICENSE',
+                    'sst/sst-basic-blocks/libs/elliptic-blep/LICENSE.txt', 'lua/lua-5.2.4/src/lua.h',
+                    'lua/luabitop-1.0.4/bit.c', 'pffft/pffft.h'
+            exclude 'JUCE/**', 'melatonin_inspector/**', 'pybind11/**', 'CLI11/**', 'libpng/**'
+            into 'dussek_piano/surge/notices'
+        }
+    }
+}
+
 def concertJar = file('lib/ywzj_midi-1.21.1-neoforge-2.2.0.jar')
 def settingsPanel = file('src/main/ui/settings.html')
 tasks.named('processResources') {
+    from('LICENSE.txt')
+    from(indexSurge) { into 'dussek_piano/surge' }
+    from(zipTree(concertJar)) {
+        include 'assets/apricityui/apricity/screens/ywzj_midi/instrument.html'
+        rename 'instrument.html', 'surge_xt.html'
+        filteringCharset = 'UTF-8'
+        filter { String line ->
+            if (line.contains('href="concert.css"')) {
+                return line + '\n    <link rel="stylesheet" href="dussek_piano.css">'
+            }
+            if (line.contains('class="ground-shadow"')) return ''
+            if (line.contains('id="variant"')) {
+                return '<select class="hidden" id="variant"></select><span id="surge-name"></span><button class="primary" id="surge-editor"><translation>ui.dussek_piano.surge_editor</translation></button>'
+            }
+            return line
+        }
+    }
+    from('src/main/ui/surge') { into 'assets/apricityui/apricity/screens/dussek_piano' }
     inputs.file(settingsPanel)
     def panelHtml = settingsPanel.getText('UTF-8')
     // Derive a separate page while keeping Concert's controls, translations and bindings.
@@ -130,7 +223,7 @@ neoForge {
             sourceSet = sourceSets.uiTest
             loadedMods = [uiTestMod]
             ideName = 'UITest'
-            systemProperty 'ldlib2.uitest.run', 'group:dussek_piano'
+            systemProperty 'ldlib2.uitest.run', ldTest ?: 'group:dussek_piano'
             systemProperty 'ldlib2.uitest.headless', 'true'
         }
 

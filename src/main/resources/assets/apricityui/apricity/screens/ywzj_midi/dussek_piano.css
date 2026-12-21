@@ -1,4 +1,8 @@
-/* Registered on the Dussek instrument document only. */
+/* Shared by the Dussek and Surge performance screens. */
+#surge-name {
+    color: #dce1e6; background: #262a2e; border: 1px solid #30353a;
+    border-radius: 3px; font-size: 12px; padding: 5px 8px;
+}
 body.instrument { background: #1d1f21; color: #dce0e4; }
 .instrument .topbar {
     background: #1d1f21;

@@ -1,7 +1,7 @@
 package com.dfdyz.dpiano.mixin;
 
 import com.dfdyz.dpiano.client.PianoClient;
-import com.dfdyz.dpiano.client.PianoRollScreen;
+import com.dfdyz.dpiano.client.screen.PianoRollScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import org.spongepowered.asm.mixin.Mixin;
@@ -16,7 +16,7 @@ import org.ywzj.midi.gui.waterfall.WaterfallPlayer;
 abstract class ScreenManagerMixin {
     @Inject(method = "openWaterfallScreen", at = @At("HEAD"), cancellable = true)
     private static void dussek$openRoll(WaterfallPlayer player, Screen parent, CallbackInfo ci) {
-        if (!(parent instanceof ClavichordScreen piano) || !PianoClient.isDussek(piano)) return;
+        if (!(parent instanceof ClavichordScreen piano) || !PianoClient.supportsRoll(piano)) return;
         ci.cancel();
         Minecraft mc = Minecraft.getInstance();
         mc.tell(() -> {

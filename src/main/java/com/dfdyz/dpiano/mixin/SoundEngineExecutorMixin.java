@@ -1,12 +1,12 @@
 package com.dfdyz.dpiano.mixin;
 
-import com.dfdyz.dpiano.client.PianoPump;
+import com.dfdyz.dpiano.client.audio.PianoPump;
+import java.util.concurrent.locks.LockSupport;
 import net.minecraft.client.sounds.SoundEngineExecutor;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import java.util.concurrent.locks.LockSupport;
 
 @Mixin(SoundEngineExecutor.class)
 abstract class SoundEngineExecutorMixin {

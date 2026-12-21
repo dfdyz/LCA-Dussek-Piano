@@ -1,11 +1,27 @@
 package com.dfdyz.dpiano.client;
 
 import com.dfdyz.dpiano.DussekPiano;
-import com.dfdyz.dpiano.EditPiano;
-import com.dfdyz.dpiano.PianoProfile;
-import com.dfdyz.dpiano.audio.DussekSynth.Tone;
-import com.dfdyz.dpiano.audio.DussekSynth;
+import com.dfdyz.dpiano.client.audio.DussekSynth;
+import com.dfdyz.dpiano.client.audio.PianoPump;
+import com.dfdyz.dpiano.client.audio.PianoSound;
+import com.dfdyz.dpiano.client.audio.PianoStream;
+import com.dfdyz.dpiano.client.audio.SurgeSession;
+import com.dfdyz.dpiano.client.conductor.ConductorTracks;
+import com.dfdyz.dpiano.client.render.PianoPreview;
+import com.dfdyz.dpiano.client.screen.PianoTheme;
+import com.dfdyz.dpiano.client.screen.SettingsPanel;
+import com.dfdyz.dpiano.client.screen.surge.SurgeEditorScreen;
+import com.dfdyz.dpiano.common.component.PianoProfile;
+import com.dfdyz.dpiano.common.component.Tone;
+import com.dfdyz.dpiano.common.midi.SurgeReceiver;
+import com.dfdyz.dpiano.common.network.EditPiano;
 import com.dfdyz.dpiano.mixin.ApricityScreenAccessor;
+import com.dfdyz.dpiano.registries.ModAttachments;
+import com.dfdyz.dpiano.registries.ModInstruments;
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.api.distmarker.Dist;
@@ -28,16 +44,12 @@ import org.ywzj.midi.instrument.receiver.ClavichordReceiver;
 import org.ywzj.midi.network.message.CPlayNote;
 import org.ywzj.midi.util.MidiUtils;
 
-import java.io.IOException;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
-
 @Mod(value = DussekPiano.MODID, dist = Dist.CLIENT)
 public class PianoClient {
     private static final Map<InstrumentEntity, PianoSound> PIANOS = new HashMap<>();
-    public static boolean isDussek(ClavichordScreen screen) {
-        return screen.receiver instanceof ToneReceiver;
+    private static final PianoPreview SURGE_PREVIEW = new PianoPreview();
+    public static boolean supportsRoll(ClavichordScreen screen) {
+        return screen.receiver instanceof ToneReceiver || screen.receiver instanceof SurgeReceiver;
     }
 
     // The concert UI only passes its variant to manual key presses. The MIDI player
@@ -53,7 +65,7 @@ public class PianoClient {
         ToneReceiver(Instrument instrument, InstrumentEntity piano) {
             super(instrument, Minecraft.getInstance().player, piano.position());
             pianoId = piano.getUUID();
-            profile = observed = piano.getData(DussekPiano.PROFILE);
+            profile = observed = piano.getData(ModAttachments.PROFILE);
         }
 
         void flush() {
@@ -63,7 +75,7 @@ public class PianoClient {
         }
 
         void sync(InstrumentEntity piano) {
-            var current = piano.getData(DussekPiano.PROFILE);
+            var current = piano.getData(ModAttachments.PROFILE);
             if (current == observed) return;
             observed = current;
             if (sendAfter == 0 && !current.equals(profile)) {
@@ -79,12 +91,14 @@ public class PianoClient {
 
     public PianoClient(IEventBus bus) {
         bus.addListener(PianoClient::setup);
+        NeoForge.EVENT_BUS.addListener(com.dfdyz.dpiano.client.command.ProfileCommands::register);
         NeoForge.EVENT_BUS.addListener(PianoPump::onPlay);
         NeoForge.EVENT_BUS.addListener(PianoClient::tick);
         NeoForge.EVENT_BUS.addListener(PianoClient::openInstrument);
         NeoForge.EVENT_BUS.addListener(PianoClient::bindTones);
         NeoForge.EVENT_BUS.addListener(PianoClient::renderPreview);
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Closing event) -> {
+            if (event.getScreen() instanceof ClavichordScreen screen && screen.receiver instanceof SurgeReceiver) SURGE_PREVIEW.detach();
             if (event.getScreen() instanceof ClavichordScreen screen && screen.receiver instanceof ToneReceiver receiver) {
                 receiver.flush();
                 receiver.panel = null;
@@ -117,18 +131,20 @@ public class PianoClient {
     private static void clear() {
         PIANOS.values().forEach(sound -> sound.stream.close());
         PIANOS.clear();
+        ConductorTracks.clear();
     }
 
-    static PianoSound soundFor(Entity source) {
+    public static PianoSound soundFor(Entity source) {
         return PIANOS.get(source);
     }
 
     private static PianoProfile currentProfile(InstrumentEntity piano) {
+        if (ModInstruments.SURGE.equals(piano.getInstrumentId())) return PianoProfile.DEFAULT;
         if (piano.getReceiver() instanceof ToneReceiver receiver) {
             receiver.sync(piano);
             return receiver.profile;
         }
-        return piano.getData(DussekPiano.PROFILE);
+        return piano.getData(ModAttachments.PROFILE);
     }
 
     private static PianoSound acquire(InstrumentEntity source) {
@@ -143,9 +159,12 @@ public class PianoClient {
         var mc = Minecraft.getInstance();
         if (mc.level == null || !(event.getScreen() instanceof ClavichordScreen screen)) return;
         if (mc.level.getEntity(screen.instrumentEntityId) instanceof InstrumentEntity piano
-                && DussekPiano.GRAND_A.equals(piano.getInstrumentId()) && !(screen.receiver instanceof ToneReceiver)) {
-            screen.receiver = new ToneReceiver(AllInstruments.fromId(DussekPiano.GRAND_A), piano);
+                && ModInstruments.GRAND_A.equals(piano.getInstrumentId()) && !(screen.receiver instanceof ToneReceiver)) {
+            screen.receiver = new ToneReceiver(AllInstruments.fromId(ModInstruments.GRAND_A), piano);
             piano.setReceiver(screen.receiver);
+        }
+        if (screen.receiver instanceof SurgeReceiver) {
+            ((ApricityScreenAccessor) screen).dussek$setTemplatePath("screens/ywzj_midi/surge_xt.html");
         }
         if (screen.receiver instanceof ToneReceiver) {
             ((ApricityScreenAccessor) screen).dussek$setTemplatePath("screens/ywzj_midi/dussek_piano.html");
@@ -153,6 +172,10 @@ public class PianoClient {
     }
 
     private static void renderPreview(ScreenEvent.Render.Post event) {
+        if (event.getScreen() instanceof ClavichordScreen screen && screen.receiver instanceof SurgeReceiver
+                && screen.getLinkedDocument() != null) {
+            SURGE_PREVIEW.render(event.getGuiGraphics(), screen.getLinkedDocument().getViewport().renderScale(), event.getPartialTick());
+        }
         if (event.getScreen() instanceof ClavichordScreen screen && screen.receiver instanceof ToneReceiver receiver
                 && screen.getLinkedDocument() != null) {
             if (receiver.panel != null) receiver.panel.updateHelp();
@@ -163,10 +186,24 @@ public class PianoClient {
     }
 
     private static void bindTones(ScreenEvent.Init.Post event) {
-        if (!(event.getScreen() instanceof ClavichordScreen screen) || !(screen.receiver instanceof ToneReceiver receiver)) return;
+        if (!(event.getScreen() instanceof ClavichordScreen screen)) return;
         var mc = Minecraft.getInstance();
         if (mc.level == null || screen.getLinkedDocument() == null) return;
         if (!(mc.level.getEntity(screen.instrumentEntityId) instanceof InstrumentEntity source)) return;
+        if (screen.receiver instanceof SurgeReceiver) {
+            var doc = screen.getLinkedDocument();
+            PianoTheme.bind(doc);
+            SURGE_PREVIEW.bind(doc, source);
+            var button = doc.getElementById("surge-editor");
+            if (button != null) button.addEventListener("click", click -> mc.tell(() -> {
+                if (mc.screen != screen || source.isRemoved()) return;
+                var sound = acquire(source);
+                if (sound != null) mc.setScreen(new SurgeEditorScreen(screen, sound.surge.controller));
+            }));
+            acquire(source);
+            return;
+        }
+        if (!(screen.receiver instanceof ToneReceiver receiver)) return;
         receiver.sync(source);
         var document = screen.getLinkedDocument();
         var select = document.getElementById("variant");
@@ -196,10 +233,23 @@ public class PianoClient {
                 && receiver.sendAfter != 0 && now >= receiver.sendAfter) {
             receiver.flush();
         }
+        ConductorTracks.tick();
         PIANOS.values().removeIf(sound -> {
-            sound.apply(currentProfile(sound.source));
+            if (sound.surge != null) {
+                sound.surge.sync.tick();
+                if (sound.surge.held()) sound.lastInput = now;
+                sound.lastInput = Math.max(sound.lastInput, sound.stream.lastAudible);
+            } else sound.apply(currentProfile((InstrumentEntity) sound.source));
             if (mc.screen instanceof ClavichordScreen screen && screen.instrumentEntityId == sound.source.getId()) {
                 sound.lastInput = now;
+                if (sound.surge != null && screen.getLinkedDocument() != null) {
+                    PianoTheme.updateRails(screen.getLinkedDocument());
+                    var label = screen.getLinkedDocument().getElementById("surge-name");
+                    String name = sound.surge.controller.snapshot().presetId();
+                    if (name.isEmpty()) name = "Surge XT";
+                    else name = name.substring(name.lastIndexOf('/') + 1).replaceFirst("[.]fxp$", "");
+                    if (label != null && !name.equals(label.getTextContent())) label.setTextContent(name);
+                }
                 if (screen.receiver instanceof ToneReceiver receiver) {
                     PianoTheme.update(screen.getLinkedDocument(), sound);
                     if (receiver.panel != null) receiver.panel.tick(sound.stream);
@@ -208,15 +258,54 @@ public class PianoClient {
             long timeout = sound.notes.isEmpty() ? 6_000_000_000L : 60_000_000_000L;
             if (now - sound.lastInput > timeout) sound.stream.close();
             sound.update();
-            return sound.isStopped();
+            if (!sound.isStopped()) return false;
+            if (sound.surge != null && mc.screen instanceof SurgeEditorScreen editor && editor.uses(sound.surge.controller)) {
+                mc.tell(() -> {
+                    if (mc.screen != editor) return;
+                    if (sound.stream.failure != null && mc.player != null) {
+                        mc.player.displayClientMessage(net.minecraft.network.chat.Component.literal(sound.stream.failure), true);
+                    }
+                    if (sound.source.isRemoved() || sound.stream.failure != null) mc.setScreen(null);
+                    else editor.onClose();
+                });
+            }
+            return true;
         });
+    }
+
+    private static PianoSound surgeSound(InstrumentEntity source) {
+        var mc = Minecraft.getInstance();
+        if (mc.player == null || source.isRemoved() || source.level() != mc.level || !PianoSound.inRange(source, mc.player)
+                || !ModInstruments.SURGE.equals(source.getInstrumentId())) return null;
+        var sound = acquire(source);
+        if (sound != null) sound.lastInput = System.nanoTime();
+        return sound;
+    }
+
+    public static void control(InstrumentEntity source, int status, int key, int value, int delay) {
+        var sound = surgeSound(source);
+        if (sound == null) return;
+        if ((status & 0xf0) == 0xb0 && (key == 120 || key == 123)) sound.surge.clearKeys();
+        sound.stream.enqueue(sound.lastInput + Math.clamp(delay, 0, 1000) * 1_000_000L, status, key, value);
+    }
+
+    public static void transport(InstrumentEntity source, double bpm, double ppq, boolean playing) {
+        var sound = surgeSound(source);
+        if (sound != null) sound.surge.transport = new SurgeSession.Transport(bpm, ppq, playing, sound.lastInput);
     }
 
     public static void press(CPlayNote note) {
         var mc = Minecraft.getInstance();
-        if (mc.level == null || mc.player == null || note.note < 21 || note.note > 108 || note.velocity <= 0) return;
+        if (mc.level == null || mc.player == null || note.velocity <= 0) return;
+        if (ModInstruments.SURGE.equals(note.instrumentId)) {
+            if (note.note < 0 || note.note > 127 || !(mc.level.getEntity(note.instrumentEntityId) instanceof InstrumentEntity entity)) return;
+            var sound = surgeSound(entity);
+            if (sound != null) sound.surge.press(note, sound.lastInput, Math.clamp(note.delay, 0, 1000) * 1_000_000L);
+            return;
+        }
+        if (note.note < 21 || note.note > 108) return;
         if (!(mc.level.getEntity(note.instrumentEntityId) instanceof InstrumentEntity source)
-                || !DussekPiano.GRAND_A.equals(source.getInstrumentId()) || source.isRemoved()
+                || !ModInstruments.GRAND_A.equals(source.getInstrumentId()) || source.isRemoved()
                 || !PianoSound.inRange(source, mc.player)) return;
         var sound = acquire(source);
         if (sound == null) return;
@@ -231,6 +320,13 @@ public class PianoClient {
 
     public static boolean stop(UUID id) {
         for (var sound : PIANOS.values()) {
+            if (sound.surge != null) {
+                if (sound.surge.stop(id, System.nanoTime())) {
+                    sound.lastInput = System.nanoTime();
+                    return true;
+                }
+                continue;
+            }
             var notes = sound.notes.entrySet().iterator();
             while (notes.hasNext()) {
                 var entry = notes.next();

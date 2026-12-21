@@ -1,0 +1,133 @@
+<!doctype html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="aui-font-mode" content="web">
+    <meta name="aui-viewport" content="mode=browser,width=1280">
+    <link rel="stylesheet" href="surge.css">
+</head>
+<body>
+    <header>
+        <span id="brand">SURGE XT</span>
+        <button id="prev-preset">◀</button><select id="preset"></select><button id="next-preset">▶</button>
+        <input id="patch-query" type="text" placeholder="Find preset">
+        <button id="undo"><translation>ui.dussek_piano.surge.undo</translation></button><button id="redo"><translation>ui.dussek_piano.surge.redo</translation></button>
+        <input id="tempo" type="text"><button id="set-tempo">BPM</button>
+        <button id="zoom-out">−</button><button id="zoom-in">+</button>
+        <button id="back"><translation>gui.back</translation></button>
+    </header>
+    <main>
+        <nav id="modules">
+            <div class="bar"><button id="a">A</button><button id="b">B</button></div>
+            <button data-group="10"><translation>ui.dussek_piano.surge.overview</translation></button>
+            <button data-group="0"><translation>ui.dussek_piano.surge.global</translation></button><button data-group="1"><translation>ui.dussek_piano.surge.scene</translation></button>
+            <button data-group="2"><translation>ui.dussek_piano.surge.oscillator</translation></button><button data-group="3"><translation>ui.dussek_piano.surge.mixer</translation></button>
+            <button data-group="4"><translation>ui.dussek_piano.surge.filters</translation></button><button data-group="5"><translation>ui.dussek_piano.surge.envelopes</translation></button>
+            <button data-group="6">LFO</button><button data-group="7"><translation>ui.dussek_piano.surge.effects</translation></button>
+            <button data-group="8"><translation>ui.dussek_piano.surge.modulation</translation></button><button data-group="9"><translation>ui.dussek_piano.surge.advanced</translation></button>
+            <button data-group="-1"><translation>ui.dussek_piano.surge.all</translation></button>
+        </nav>
+        <section id="workspace">
+            <div class="bar" id="toolbar">
+                <select id="entry"></select><input id="search" type="text" placeholder="Find parameter">
+                <button id="previous">◀</button><span id="page"></span><button id="next">▶</button>
+            </div>
+            <div id="content">
+                <div id="scope-hint" class="hidden"></div>
+                <div id="performance" class="hidden">
+                    <div class="bar"><span><translation>ui.dussek_piano.surge.preview</translation></span><label for="velocity"><translation>ui.dussek_piano.surge.velocity</translation></label><input type="range" id="velocity" min="1" max="127" step="1" value="100"><span id="velocity-label"></span><label for="bend"><translation>ui.dussek_piano.surge.pitch</translation></label><input type="range" id="bend" min="0" max="16383" step="1" value="8192"><button id="center"><translation>ui.dussek_piano.surge.center</translation></button></div>
+                    <div class="bar"><label for="wheel"><translation>ui.dussek_piano.surge.wheel</translation></label><input type="range" id="wheel" min="0" max="127" step="1" value="0"><label for="pressure"><translation>ui.dussek_piano.surge.touch</translation></label><input type="range" id="pressure" min="0" max="127" step="1" value="0"></div>
+                </div>
+                <select id="lfo-preset" class="hidden"></select>
+                <div id="overview">
+                    <div class="bar"><select id="main-osc"></select><select id="main-lfo"></select><select id="main-fx"></select><select id="main-send"></select></div>
+                    <canvas id="layout" width="1808" height="1140"></canvas>
+                </div>
+                <div id="fx" class="bar"><select id="fx-target"></select><button id="swap"><translation>ui.dussek_piano.surge.swap</translation></button><button id="copy"><translation>ui.dussek_piano.surge.copy</translation></button><button id="move"><translation>ui.dussek_piano.surge.move</translation></button><select id="fx-preset"></select><select id="impulse"></select></div>
+                <div id="wave" class="bar"><select id="wave-name"></select><input type="range" id="frame" min="0" max="1" step="1"><button id="wave-script">Lua</button><button id="osc-copy"><translation>ui.dussek_piano.surge.osc_copy</translation></button><button id="osc-paste"><translation>ui.dussek_piano.surge.osc_paste</translation></button></div>
+                <div id="wave-tools" class="bar"><select id="wave-slot"></select><button id="capture"><translation>ui.dussek_piano.surge.capture</translation></button><button id="restore"><translation>ui.dussek_piano.surge.restore</translation></button><input type="text" id="wave-file" placeholder="Local .wt / .wav"><button id="wave-import"><translation>ui.dussek_piano.surge.local</translation></button><button id="wave-share"><translation>ui.dussek_piano.surge.share</translation></button></div>
+                <canvas id="shape" width="720" height="140"></canvas>
+                <div id="steps" class="bar"><span><translation>ui.dussek_piano.surge.loop</translation></span><select id="ss-start"></select><select id="ss-end"></select><span><translation>ui.dussek_piano.surge.trigger</translation></span><select id="ss-step"></select><select id="ss-trigger"></select></div>
+                <div id="step-edit" class="bar"><label for="step-value"><translation>ui.dussek_piano.surge.step_value</translation></label><input id="step-value" type="text"><button id="apply-step"><translation>ui.dussek_piano.surge.apply</translation></button></div>
+                <div id="mseg">
+                    <span><translation>ui.dussek_piano.surge.shape_help</translation></span>
+                    <div class="bar"><label for="snap"><translation>ui.dussek_piano.surge.snap</translation></label><select id="snap"></select><button id="half-time">× ½</button><button id="double-time">× 2</button><button id="undo-shape"><translation>ui.dussek_piano.surge.undo_shape</translation></button><button id="redo-shape"><translation>ui.dussek_piano.surge.redo_shape</translation></button></div>
+                    <div class="bar"><label for="level"><translation>ui.dussek_piano.surge.level</translation></label><input id="level" type="text"><label for="end-value"><translation>ui.dussek_piano.surge.end_value</translation></label><input id="end-value" type="text"></div>
+                    <div class="bar"><select id="segment"></select><select id="curve"></select><button id="split"><translation>ui.dussek_piano.surge.split</translation></button><button id="delete"><translation>ui.dussek_piano.surge.delete</translation></button><select id="loop"></select><select id="endpoint"></select></div>
+                    <div class="bar"><span><translation>ui.dussek_piano.surge.time</translation></span><input id="duration" type="text"><span>CP</span><input id="cp-time" type="text"><input id="cp-level" type="text"><span><translation>ui.dussek_piano.surge.loop</translation></span><input id="loop-start" type="text"><input id="loop-end" type="text"><button id="apply-segment"><translation>ui.dussek_piano.surge.apply</translation></button></div>
+                </div>
+                <div id="script"><textarea id="code"></textarea><div class="bar"><div class="bar" id="wt-options"><span>2^</span><input id="resolution" type="text" value="10"><span><translation>ui.dussek_piano.surge.frames</translation></span><input id="frames" type="text" value="16"></div><button id="run"><translation>ui.dussek_piano.surge.apply_script</translation></button></div></div>
+                <div id="macros">
+                    <div class="bar macro"><span>1</span><input class="name" type="text"><input class="level" type="range" min="0" max="1000" step="1"><button class="bipolar"></button><button class="rename"><translation>ui.dussek_piano.surge.apply</translation></button></div>
+                    <div class="bar macro"><span>2</span><input class="name" type="text"><input class="level" type="range" min="0" max="1000" step="1"><button class="bipolar"></button><button class="rename"><translation>ui.dussek_piano.surge.apply</translation></button></div>
+                    <div class="bar macro"><span>3</span><input class="name" type="text"><input class="level" type="range" min="0" max="1000" step="1"><button class="bipolar"></button><button class="rename"><translation>ui.dussek_piano.surge.apply</translation></button></div>
+                    <div class="bar macro"><span>4</span><input class="name" type="text"><input class="level" type="range" min="0" max="1000" step="1"><button class="bipolar"></button><button class="rename"><translation>ui.dussek_piano.surge.apply</translation></button></div>
+                    <div class="bar macro"><span>5</span><input class="name" type="text"><input class="level" type="range" min="0" max="1000" step="1"><button class="bipolar"></button><button class="rename"><translation>ui.dussek_piano.surge.apply</translation></button></div>
+                    <div class="bar macro"><span>6</span><input class="name" type="text"><input class="level" type="range" min="0" max="1000" step="1"><button class="bipolar"></button><button class="rename"><translation>ui.dussek_piano.surge.apply</translation></button></div>
+                    <div class="bar macro"><span>7</span><input class="name" type="text"><input class="level" type="range" min="0" max="1000" step="1"><button class="bipolar"></button><button class="rename"><translation>ui.dussek_piano.surge.apply</translation></button></div>
+                    <div class="bar macro"><span>8</span><input class="name" type="text"><input class="level" type="range" min="0" max="1000" step="1"><button class="bipolar"></button><button class="rename"><translation>ui.dussek_piano.surge.apply</translation></button></div>
+                    <div class="bar"><span><translation>ui.dussek_piano.surge.routes</translation></span><select id="routes"></select><button id="go"><translation>ui.dussek_piano.surge.edit</translation></button></div>
+                </div>
+                <div id="advanced">
+                    <div class="bar"><button id="mpe">MPE</button><button id="scope-size"><translation>ui.dussek_piano.surge.scope</translation></button></div>
+                    <div class="bar"><label for="expression"><translation>ui.dussek_piano.surge.note_expression</translation></label><select id="expression"></select><input id="note-value" type="range" min="0" max="1000" step="1" value="0"></div>
+                    <canvas id="scope-large" width="720" height="240"></canvas>
+                    <div class="bar"><span>FXP</span><input type="text" id="filename" placeholder="Patch name"><button id="save"><translation>ui.dussek_piano.surge.export</translation></button><button id="import"><translation>ui.dussek_piano.surge.import</translation></button></div>
+                    <span><translation>ui.dussek_piano.surge.file_hint</translation></span>
+                    <label for="scl"><translation>ui.dussek_piano.surge.scala</translation></label><textarea id="scl"></textarea>
+                    <label for="kbm"><translation>ui.dussek_piano.surge.mapping</translation></label><textarea id="kbm"></textarea>
+                    <div class="bar"><button id="tune"><translation>ui.dussek_piano.surge.tuning</translation></button><button id="equal"><translation>ui.dussek_piano.surge.equal</translation></button></div>
+                </div>
+                <div id="parameters">
+                <div class="parameter"><button class="slot"></button><label></label><input type="range" min="0" max="10000" step="1"><button class="display"></button></div>
+                <div class="parameter"><button class="slot"></button><label></label><input type="range" min="0" max="10000" step="1"><button class="display"></button></div>
+                <div class="parameter"><button class="slot"></button><label></label><input type="range" min="0" max="10000" step="1"><button class="display"></button></div>
+                <div class="parameter"><button class="slot"></button><label></label><input type="range" min="0" max="10000" step="1"><button class="display"></button></div>
+                <div class="parameter"><button class="slot"></button><label></label><input type="range" min="0" max="10000" step="1"><button class="display"></button></div>
+                <div class="parameter"><button class="slot"></button><label></label><input type="range" min="0" max="10000" step="1"><button class="display"></button></div>
+                <div class="parameter"><button class="slot"></button><label></label><input type="range" min="0" max="10000" step="1"><button class="display"></button></div>
+                <div class="parameter"><button class="slot"></button><label></label><input type="range" min="0" max="10000" step="1"><button class="display"></button></div>
+                <div class="parameter"><button class="slot"></button><label></label><input type="range" min="0" max="10000" step="1"><button class="display"></button></div>
+                <div class="parameter"><button class="slot"></button><label></label><input type="range" min="0" max="10000" step="1"><button class="display"></button></div>
+                <div class="parameter"><button class="slot"></button><label></label><input type="range" min="0" max="10000" step="1"><button class="display"></button></div>
+                <div class="parameter"><button class="slot"></button><label></label><input type="range" min="0" max="10000" step="1"><button class="display"></button></div>
+                <div class="parameter"><button class="slot"></button><label></label><input type="range" min="0" max="10000" step="1"><button class="display"></button></div>
+                <div class="parameter"><button class="slot"></button><label></label><input type="range" min="0" max="10000" step="1"><button class="display"></button></div>
+                <div class="parameter"><button class="slot"></button><label></label><input type="range" min="0" max="10000" step="1"><button class="display"></button></div>
+                <div class="parameter"><button class="slot"></button><label></label><input type="range" min="0" max="10000" step="1"><button class="display"></button></div>
+                </div>
+            </div>
+        </section>
+        <aside>
+            <canvas id="scope" width="320" height="104"></canvas>
+            <div class="bar"><button id="stereo"><translation>ui.dussek_piano.surge.stereo</translation></button><span id="peak"></span></div>
+            <div id="inspector">
+                <label id="param-name"></label><span id="identity"></span>
+                <span id="range-hint"></span>
+                <div class="bar"><button id="dec">−</button><input id="value" type="text"><button id="inc">+</button><button id="apply"><translation>ui.dussek_piano.surge.set</translation></button></div>
+                <select id="choices"></select>
+                <div class="bar"><button id="reset"><translation>ui.dussek_piano.surge.default</translation></button><span id="default-text"></span><span id="info"></span></div>
+                <div class="bar"><button id="extend"><translation>ui.dussek_piano.surge.extend</translation></button><button id="absolute"><translation>ui.dussek_piano.surge.absolute</translation></button><button id="sync"><translation>ui.dussek_piano.surge.sync</translation></button><button id="off"><translation>ui.dussek_piano.surge.off</translation></button></div>
+                <div class="bar"><select id="source"></select><select id="output"></select></div>
+                <div id="route">
+                    <div class="bar"><input id="depth" type="range" min="-1000" max="1000" step="1"><span id="amount"></span></div>
+                    <div class="bar"><button id="mute"><translation>ui.dussek_piano.surge.mute</translation></button><button id="clear"><translation>ui.dussek_piano.surge.clear</translation></button></div>
+                </div>
+                <div id="control-help"><translation>ui.dussek_piano.surge.hands</translation></div>
+            </div>
+        </aside>
+    </main>
+    <footer>
+        <button id="octave-down">−</button><span id="octave"></span><button id="octave-up">+</button>
+        <canvas id="keys" width="668" height="60"></canvas><span id="status"></span>
+    </footer>
+    <div id="context" class="hidden" role="menu">
+        <span id="context-name"></span><span id="context-range"></span>
+        <button id="edit-value"><translation>ui.dussek_piano.surge.edit_value</translation></button>
+        <button id="copy-value"><translation>ui.dussek_piano.surge.copy_value</translation></button>
+        <button id="paste-value"><translation>ui.dussek_piano.surge.paste_value</translation></button>
+        <button id="default-value"><translation>ui.dussek_piano.surge.default</translation></button>
+        <button id="mod-value"><translation>ui.dussek_piano.surge.mod_source</translation></button>
+    </div>
+</body>
+</html>
