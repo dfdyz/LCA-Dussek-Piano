@@ -9,8 +9,14 @@ import java.nio.file.StandardCopyOption;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public final class DussekSynth implements PianoSynth {
+    public static final int KEY_COUNT = 88;
+    // Length, damper engagement (-1 if absent), strike age in seconds, speed, 32 partials.
+    public static final int KEY_STRIDE = 4 + 32;
+
     public enum Tone {
         GRAND_A("Grand A · Yamaha C5"),
         GRAND_B("Grand B · Steinway B (Iowa)"),
@@ -35,9 +41,17 @@ public final class DussekSynth implements PianoSynth {
     private final ByteBuffer events = buffer(MAX_EVENTS * 8);
     private final ByteBuffer pcm = buffer(BLOCK * 8);
     private long handle;
-    private final String directory;
-    private boolean lidOpen;
-    private CompletableFuture<Long> replacement;
+    private final long cache;
+    private final ExecutorService builders = Executors.newFixedThreadPool(2,
+            Thread.ofPlatform().daemon().name("Dussek tuning ", 0).factory());
+    private PianoSettings settings;
+    private PianoSettings.Tuning tuning;
+    private Build active;
+    private Build wanted;
+    private Job preview;
+    private Job refinement;
+    private boolean provisional;
+    private long refineAfter;
     private int lastFrame = -1;
 
     public DussekSynth() throws IOException {
@@ -49,41 +63,114 @@ public final class DussekSynth implements PianoSynth {
     }
 
     public DussekSynth(Tone tone, boolean lidOpen) throws IOException {
-        directory = instrumentPath().resolve(tone.folder).toString();
-        this.lidOpen = lidOpen;
-        handle = create(directory, lidOpen);
-        if (handle == 0) throw new IOException("Cannot create " + tone);
+        this(tone, lidOpen, PianoSettings.DEFAULT);
     }
 
-    // Poll between render blocks. Only one build can be in flight per piano.
-    public boolean updateLid(boolean open) throws IOException {
-        checkOwner();
-        if (replacement == null && open != lidOpen) {
-            replacement = CompletableFuture.supplyAsync(() -> {
-                try {
-                    return create(directory, open);
-                } catch (IOException e) {
-                    throw new CompletionException(e);
-                }
-            }, task -> Thread.ofPlatform().daemon().name("Dussek lid").start(task));
+    public DussekSynth(Tone tone, boolean lidOpen, PianoSettings initial) throws IOException {
+        tuning = initial.tuning();
+        active = wanted = new Build(lidOpen, tuning);
+        cache = loadGrand(instrumentPath().resolve(tone.folder).toString());
+        if (cache == 0) throw new IOException("Cannot load " + tone);
+        try {
+            handle = build(active, false);
+            apply(initial);
+        } catch (Throwable failure) {
+            destroy(handle);
+            freeGrand(cache);
+            throw failure;
         }
-        if (replacement != null && replacement.isDone()) {
-            var completed = replacement;
-            replacement = null;
-            long next = completed.join();
+    }
+
+    // Only structural parameters belong in the build key. Wear controls update live.
+    private record Build(boolean open, double hardness, String regulation, String felt) {
+        Build(boolean open, PianoSettings.Tuning tuning) {
+            this(open, tuning.hardness(), tuning.tuningText(), tuning.feltText());
+        }
+    }
+
+    private record Job(Build target, CompletableFuture<Long> result) {
+        void discard() {
+            if (!result.isCompletedExceptionally()) destroy(result.join());
+        }
+    }
+
+    private long build(Build target, boolean quick) throws IOException {
+        long next = create(cache, target.open, target.hardness, target.regulation, quick, target.felt);
+        if (next == 0) throw new IOException("Cannot build Dussek engine");
+        return next;
+    }
+
+    private Job submit(Build target, boolean quick) {
+        return new Job(target, CompletableFuture.supplyAsync(() -> {
             try {
-                if (open != lidOpen) {
-                    if (!adopt(next, handle)) throw new IOException("Dussek lid handover failed");
-                    long previous = handle;
-                    handle = next;
-                    next = previous;
-                    lidOpen = open;
-                }
-            } finally {
-                destroy(next);
+                return build(target, quick);
+            } catch (IOException e) {
+                throw new CompletionException(e);
+            }
+        }, builders));
+    }
+
+    private void apply(PianoSettings value) {
+        controls(handle, value.volume(), value.room(), value.dynamics(), value.variation(), value.restrike(),
+                value.curveText(), value.tuning().wearText());
+        settings = value;
+    }
+
+    public boolean updateLid(boolean open) throws IOException {
+        return update(open, settings);
+    }
+
+    private void finish(Job job) throws IOException {
+        if (!job.target.equals(wanted)) {
+            job.discard();
+            return;
+        }
+        long next = job.result.join();
+        try {
+            boolean temporary = provisional(next);
+            if (temporary && active.equals(wanted) && !provisional) return;
+            if (!adopt(next, handle)) throw new IOException("Dussek tuning handover failed");
+            long previous = handle;
+            handle = next;
+            next = previous;
+            active = job.target;
+            provisional = temporary;
+            apply(settings);
+        } finally {
+            destroy(next);
+        }
+    }
+
+    // Poll between render blocks. Keep a preview slot available during a slow measurement.
+    public boolean update(boolean open, PianoSettings requested) throws IOException {
+        checkOwner();
+        if (open != wanted.open || requested.tuning() != settings.tuning()) {
+            Build target = new Build(open, requested.tuning());
+            if (!target.equals(wanted)) {
+                wanted = target;
+                refineAfter = System.nanoTime() + 180_000_000L;
             }
         }
-        return lidOpen;
+        if (requested != settings) apply(requested);
+        if (preview != null && preview.result.isDone()) {
+            Job done = preview;
+            preview = null;
+            finish(done);
+        }
+        if (refinement != null && refinement.result.isDone()) {
+            Job done = refinement;
+            refinement = null;
+            finish(done);
+        }
+        if (!active.equals(wanted)) {
+            if (preview == null) preview = submit(wanted, true);
+        } else {
+            tuning = requested.tuning();
+            if (provisional && refinement == null && System.nanoTime() - refineAfter >= 0) {
+                refinement = submit(wanted, false);
+            }
+        }
+        return active.open;
     }
 
     private static ByteBuffer buffer(int bytes) {
@@ -152,19 +239,42 @@ public final class DussekSynth implements PianoSynth {
         return pcm.clear().order(ByteOrder.nativeOrder()).limit(frames * 8);
     }
 
+    public void readStrings(float[] frame) {
+        checkOwner();
+        if (frame.length != KEY_COUNT * KEY_STRIDE) throw new IllegalArgumentException("Invalid string frame");
+        snapshot(handle, frame);
+    }
+
     @Override public void close() {
         if (handle == 0) return;
         checkOwner();
         destroy(handle);
         handle = 0;
-        if (replacement != null) {
-            replacement.thenAccept(DussekSynth::destroy).join();
-            replacement = null;
-        }
+        // Wait on the synthesis worker before returning its channel permit. Both jobs borrow cache.
+        builders.close();
+        if (preview != null) preview.discard();
+        if (refinement != null) refinement.discard();
+        freeGrand(cache);
     }
 
-    private static native long create(String dir, boolean lidOpen) throws IOException;
+    public PianoSettings.Tuning tuning() { return tuning; }
+
+    public float[] originalFelt() {
+        checkOwner();
+        float[] values = new float[4 * KEY_COUNT];
+        original(handle, values);
+        return values;
+    }
+
+    private static native void original(long handle, float[] values);
+    public static native void plot(String points, float[] output);
+    private static native void controls(long handle, double volume, double room, double dynamics, int variation, boolean restrike, String points, String wear);
+    private static native long loadGrand(String dir) throws IOException;
+    private static native void freeGrand(long cache);
+    private static native boolean provisional(long handle);
+    private static native long create(long cache, boolean lidOpen, double hardness, String tuning, boolean quick, String felt) throws IOException;
     private static native boolean adopt(long next, long old);
+    private static native void snapshot(long handle, float[] frame);
     private static native void process(long handle, ByteBuffer events, int count, ByteBuffer pcm, int frames);
     private static native void destroy(long handle);
 }

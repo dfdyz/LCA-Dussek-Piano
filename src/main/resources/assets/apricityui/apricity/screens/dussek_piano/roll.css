@@ -1,0 +1,21 @@
+body {
+    font-family: "Microsoft YaHei", "Source Sans 3", sans-serif;
+    display: flex; flex-direction: column; margin: 0; width: 100vw; height: 100vh;
+    color: #dce1e6; background: #11151a; font-size: 13px;
+}
+header {
+    display: flex; flex-direction: row; align-items: center; gap: 12px;
+    padding: 10px 18px; background: #1d1f21; border-bottom: 1px solid #39434c;
+}
+#field { flex: 1; }
+#progress { flex: 1; min-width: 80px; }
+#speed { width: 150px; }
+input { accent-color: #589bc5; border: 0; background: transparent; }
+#time, #factor { color: #9dcfe9; }
+#time { width: 110px; margin-right: 18px; }
+#factor { width: 44px; }
+button {
+    color: #dce1e6; background: #2d3237; border: 1px solid #414950;
+    padding: 4px 14px; border-radius: 4px; font-size: 12px;
+}
+button:hover { background: #39434c; }

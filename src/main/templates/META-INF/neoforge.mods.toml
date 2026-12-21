@@ -25,6 +25,7 @@ version="${mod_version}" #mandatory
 
 # A display name for the mod
 displayName="${mod_name}" #mandatory
+logoFile="icon.png"
 
 # The authors of the mod, displayed in the mod UI (optional)
 authors="DFDYZ"

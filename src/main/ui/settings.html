@@ -1,0 +1,142 @@
+<div id="dp-panel" class="hidden">
+    <div class="dp-tabs">
+        <button id="dp-sound" data-help="sound"><translation>ui.dussek_piano.sound</translation></button><span class="dp-tip" data-help="sound">?</span>
+        <button id="dp-touch" data-help="touch"><translation>ui.dussek_piano.touch</translation></button><span class="dp-tip" data-help="touch">?</span>
+        <button id="dp-felt" data-help="felt"><translation>ui.dussek_piano.felt</translation></button><span class="dp-tip" data-help="felt">?</span>
+        <button id="dp-mics" data-help="mics"><translation>ui.dussek_piano.mics</translation></button><span class="dp-tip" data-help="mics">?</span>
+        <button id="dp-tuning" data-help="tuning"><translation>ui.dussek_piano.tuning</translation></button><span class="dp-tip" data-help="tuning">?</span>
+        <button id="dp-wear" data-help="wear"><translation>ui.dussek_piano.wear</translation></button><span class="dp-tip" data-help="wear">?</span>
+        <span id="dp-status"></span><button id="dp-close"><translation>ui.dussek_piano.close</translation></button>
+    </div>
+    <div id="dp-sound-page">
+        <div class="setting-row"><label><translation>ui.dussek_piano.preset</translation></label><span class="dp-tip" data-help="preset">?</span><select id="dp-preset"></select></div>
+        <div class="setting-row"><label><translation>ui.dussek_piano.hardness</translation></label><span class="dp-tip" data-help="hardness">?</span>
+            <div class="horizontal-fader"><input id="dp-hardness" type="range" min="-240" max="240" step="1">
+                <div class="fader-face"></div><div class="fader-scale"><i class="horizontal-rail"></i><i class="fader-cap"></i></div>
+            </div><span class="readout" id="dp-hardness-value"></span>
+        </div>
+        <div class="setting-row"><label><translation>ui.dussek_piano.sustain</translation></label><span class="dp-tip" data-help="sustain">?</span>
+            <div class="horizontal-fader"><input id="dp-sustain" type="range" min="50" max="400" step="1">
+                <div class="fader-face"></div><div class="fader-scale"><i class="horizontal-rail"></i><i class="fader-cap"></i></div>
+            </div><span class="readout" id="dp-sustain-value"></span>
+        </div>
+        <div class="setting-row"><label><translation>ui.dussek_piano.bass</translation></label><span class="dp-tip" data-help="bass">?</span>
+            <div class="horizontal-fader"><input id="dp-bass" type="range" min="-120" max="240" step="1">
+                <div class="fader-face"></div><div class="fader-scale"><i class="horizontal-rail"></i><i class="fader-cap"></i></div>
+            </div><span class="readout" id="dp-bass-value"></span>
+        </div>
+        <div class="setting-row"><label><translation>ui.dussek_piano.room</translation></label><span class="dp-tip" data-help="room">?</span>
+            <div class="horizontal-fader"><input id="dp-room" type="range" min="-400" max="120" step="1">
+                <div class="fader-face"></div><div class="fader-scale"><i class="horizontal-rail"></i><i class="fader-cap"></i></div>
+            </div><span class="readout" id="dp-room-value"></span>
+        </div>
+        <div class="setting-row"><label><translation>ui.dussek_piano.condition</translation></label><span class="dp-tip" data-help="condition">?</span>
+            <div class="horizontal-fader"><input id="dp-condition" type="range" min="0" max="100" step="1">
+                <div class="fader-face"></div><div class="fader-scale"><i class="horizontal-rail"></i><i class="fader-cap"></i></div>
+            </div><span class="readout" id="dp-condition-value"></span>
+        </div>
+        <div class="setting-row"><label><translation>ui.dussek_piano.volume</translation></label><span class="dp-tip" data-help="volume">?</span>
+            <div class="horizontal-fader"><input id="dp-volume" type="range" min="-400" max="240" step="1">
+                <div class="fader-face"></div><div class="fader-scale"><i class="horizontal-rail"></i><i class="fader-cap"></i></div>
+            </div><span class="readout" id="dp-volume-value"></span>
+        </div>
+    </div>
+    <div id="dp-mics-page" class="hidden">
+        <div class="setting-row"><label><translation>ui.dussek_piano.pillow</translation></label><span class="dp-tip" data-help="pillow">?</span>
+            <div class="horizontal-fader"><input id="dp-pillow" type="range" min="0" max="100" step="1">
+                <div class="fader-face"></div><div class="fader-scale"><i class="horizontal-rail"></i><i class="fader-cap"></i></div>
+            </div><span class="readout" id="dp-pillow-value"></span>
+        </div>
+    </div>
+    <div id="dp-tuning-page" class="hidden">
+        <div class="setting-row"><label><translation>ui.dussek_piano.pitch</translation></label><span class="dp-tip" data-help="pitch">?</span>
+            <div class="horizontal-fader"><input id="dp-pitch" type="range" min="4150" max="4660" step="1">
+                <div class="fader-face"></div><div class="fader-scale"><i class="horizontal-rail"></i><i class="fader-cap"></i></div>
+            </div><span class="readout" id="dp-pitch-value"></span>
+        </div>
+        <div class="setting-row"><label><translation>ui.dussek_piano.temperament</translation></label><span class="dp-tip" data-help="temperament">?</span><select id="dp-temperament"></select></div>
+        <div class="setting-row"><label><translation>ui.dussek_piano.root</translation></label><span class="dp-tip" data-help="root">?</span><select id="dp-root"></select></div>
+        <div class="setting-row"><label><translation>ui.dussek_piano.stretch</translation></label><span class="dp-tip" data-help="stretch">?</span>
+            <div class="horizontal-fader"><input id="dp-stretch" type="range" min="-100" max="1000" step="1">
+                <div class="fader-face"></div><div class="fader-scale"><i class="horizontal-rail"></i><i class="fader-cap"></i></div>
+            </div><span class="readout" id="dp-stretch-value"></span>
+        </div>
+        <div class="setting-row"><label><translation>ui.dussek_piano.width</translation></label><span class="dp-tip" data-help="width">?</span>
+            <div class="horizontal-fader"><input id="dp-width" type="range" min="0" max="400" step="1">
+                <div class="fader-face"></div><div class="fader-scale"><i class="horizontal-rail"></i><i class="fader-cap"></i></div>
+            </div><span class="readout" id="dp-width-value"></span>
+        </div>
+    </div>
+    <div id="dp-wear-page" class="hidden">
+        <div class="setting-row"><label><translation>ui.dussek_piano.seed</translation></label><span class="dp-tip" data-help="seed">?</span>
+            <div class="horizontal-fader"><input id="dp-seed" type="range" min="1" max="99" step="1">
+                <div class="fader-face"></div><div class="fader-scale"><i class="horizontal-rail"></i><i class="fader-cap"></i></div>
+            </div><span class="readout" id="dp-seed-value"></span>
+        </div>
+        <div class="setting-row"><label><translation>ui.dussek_piano.hammers</translation></label><span class="dp-tip" data-help="hammers">?</span>
+            <div class="horizontal-fader"><input id="dp-hammers" type="range" min="-100" max="100" step="1">
+                <div class="fader-face"></div><div class="fader-scale"><i class="horizontal-rail"></i><i class="fader-cap"></i></div>
+            </div><span class="readout" id="dp-hammers-value"></span>
+        </div>
+        <div class="setting-row"><label><translation>ui.dussek_piano.voicing</translation></label><span class="dp-tip" data-help="voicing">?</span>
+            <div class="horizontal-fader"><input id="dp-voicing" type="range" min="-100" max="100" step="1">
+                <div class="fader-face"></div><div class="fader-scale"><i class="horizontal-rail"></i><i class="fader-cap"></i></div>
+            </div><span class="readout" id="dp-voicing-value"></span>
+        </div>
+        <div class="setting-row"><label><translation>ui.dussek_piano.action</translation></label><span class="dp-tip" data-help="action">?</span>
+            <div class="horizontal-fader"><input id="dp-action" type="range" min="-100" max="100" step="1">
+                <div class="fader-face"></div><div class="fader-scale"><i class="horizontal-rail"></i><i class="fader-cap"></i></div>
+            </div><span class="readout" id="dp-action-value"></span>
+        </div>
+        <div class="setting-row"><label><translation>ui.dussek_piano.dampers</translation></label><span class="dp-tip" data-help="dampers">?</span>
+            <div class="horizontal-fader"><input id="dp-dampers" type="range" min="-100" max="100" step="1">
+                <div class="fader-face"></div><div class="fader-scale"><i class="horizontal-rail"></i><i class="fader-cap"></i></div>
+            </div><span class="readout" id="dp-dampers-value"></span>
+        </div>
+        <div class="setting-row"><label><translation>ui.dussek_piano.unisons</translation></label><span class="dp-tip" data-help="unisons">?</span>
+            <div class="horizontal-fader"><input id="dp-unisons" type="range" min="-100" max="100" step="1">
+                <div class="fader-face"></div><div class="fader-scale"><i class="horizontal-rail"></i><i class="fader-cap"></i></div>
+            </div><span class="readout" id="dp-unisons-value"></span>
+        </div>
+        <div class="setting-row"><label><translation>ui.dussek_piano.drift</translation></label><span class="dp-tip" data-help="drift">?</span>
+            <div class="horizontal-fader"><input id="dp-drift" type="range" min="-100" max="100" step="1">
+                <div class="fader-face"></div><div class="fader-scale"><i class="horizontal-rail"></i><i class="fader-cap"></i></div>
+            </div><span class="readout" id="dp-drift-value"></span>
+        </div>
+        <div class="setting-row"><label><translation>ui.dussek_piano.beats</translation></label><span class="dp-tip" data-help="beats">?</span>
+            <div class="horizontal-fader"><input id="dp-beats" type="range" min="-100" max="100" step="1">
+                <div class="fader-face"></div><div class="fader-scale"><i class="horizontal-rail"></i><i class="fader-cap"></i></div>
+            </div><span class="readout" id="dp-beats-value"></span>
+        </div>
+        <div class="setting-row"><label><translation>ui.dussek_piano.strings</translation></label><span class="dp-tip" data-help="strings">?</span>
+            <div class="horizontal-fader"><input id="dp-strings" type="range" min="-100" max="100" step="1">
+                <div class="fader-face"></div><div class="fader-scale"><i class="horizontal-rail"></i><i class="fader-cap"></i></div>
+            </div><span class="readout" id="dp-strings-value"></span>
+        </div>
+        <div class="setting-row"><label><translation>ui.dussek_piano.board</translation></label><span class="dp-tip" data-help="board">?</span>
+            <div class="horizontal-fader"><input id="dp-board" type="range" min="-100" max="100" step="1">
+                <div class="fader-face"></div><div class="fader-scale"><i class="horizontal-rail"></i><i class="fader-cap"></i></div>
+            </div><span class="readout" id="dp-board-value"></span>
+        </div>
+    </div>
+    <div id="dp-touch-page" class="hidden">
+        <div class="setting-row"><label><translation>ui.dussek_piano.dynamics</translation></label><span class="dp-tip" data-help="dynamics">?</span>
+            <div class="horizontal-fader"><input id="dp-dynamics" type="range" min="100" max="700" step="1">
+                <div class="fader-face"></div><div class="fader-scale"><i class="horizontal-rail"></i><i class="fader-cap"></i></div>
+            </div><span class="readout" id="dp-dynamics-value"></span>
+        </div>
+        <div class="setting-row"><label><translation>ui.dussek_piano.variation</translation></label><span class="dp-tip" data-help="variation">?</span>
+            <div class="horizontal-fader"><input id="dp-variation" type="range" min="0" max="400" step="1">
+                <div class="fader-face"></div><div class="fader-scale"><i class="horizontal-rail"></i><i class="fader-cap"></i></div>
+            </div><span class="readout" id="dp-variation-value"></span>
+        </div>
+        <div class="setting-row"><label><translation>ui.dussek_piano.restrike</translation></label><span class="dp-tip" data-help="restrike">?</span><button id="dp-restrike"><translation>ui.dussek_piano.off</translation></button><span class="dp-space"></span><button id="dp-reset_curve" data-help="reset_curve"><translation>ui.dussek_piano.reset_curve</translation></button></div>
+    </div>
+    <div id="dp-felt-page" class="hidden">
+        <div class="setting-row"><button id="dp-stiffness" data-help="stiffness"><translation>ui.dussek_piano.stiffness</translation></button><span class="dp-tip" data-help="stiffness">?</span><button id="dp-exponent" data-help="exponent"><translation>ui.dussek_piano.exponent</translation></button><span class="dp-tip" data-help="exponent">?</span><button id="dp-force" data-help="force"><translation>ui.dussek_piano.force</translation></button><span class="dp-tip" data-help="force">?</span><button id="dp-depth" data-help="depth"><translation>ui.dussek_piano.depth</translation></button><span class="dp-tip" data-help="depth">?</span><span class="dp-space"></span><button id="dp-original" data-help="original"><translation>ui.dussek_piano.original</translation></button><button id="dp-reset" data-help="reset"><translation>ui.dussek_piano.reset</translation></button></div>
+    </div>
+    <div id="dp-graph" class="hidden">
+        <canvas id="dp-curve" width="1080" height="320"></canvas>
+        <div class="dp-help"><translation>ui.dussek_piano.hint</translation><span class="dp-tip" data-help="curve">?</span></div>
+    </div>
+</div>

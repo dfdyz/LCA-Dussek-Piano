@@ -49,7 +49,36 @@ def nativeBuild = tasks.register('nativeBuild', Exec) {
     outputs.file("native/target/release/${library}")
 }
 
+def concertJar = file('lib/ywzj_midi-1.21.1-neoforge-2.2.0.jar')
+def settingsPanel = file('src/main/ui/settings.html')
 tasks.named('processResources') {
+    inputs.file(settingsPanel)
+    def panelHtml = settingsPanel.getText('UTF-8')
+    // Derive a separate page while keeping Concert's controls, translations and bindings.
+    from(zipTree(concertJar)) {
+        include 'assets/apricityui/apricity/screens/ywzj_midi/instrument.html'
+        rename 'instrument.html', 'dussek_piano.html'
+        filteringCharset = 'UTF-8'
+        filter { String line ->
+            if (line.contains('href="concert.css"')) {
+                return line + '\n    <link rel="stylesheet" href="dussek_piano.css">'
+            }
+            if (line.contains('class="ground-shadow"')) return panelHtml
+            if (line.contains('<body class="instrument">')) {
+                return line + '\n    <div id="dp-tooltip" class="hidden"></div>'
+            }
+            if (line.contains('for="variant"')) {
+                return '<div class="meter-label">' + line + '<span class="dp-tip" data-help="variant">?</span></div>'
+            }
+            if (line.contains('id="variant"')) {
+                return line + '\n                    <button id="sound-settings"><translation>ui.dussek_piano.settings</translation></button>'
+            }
+            if (line.contains('id="performance"')) {
+                return '        <canvas id="dussek-strings" width="1760" height="144" aria-hidden="true"></canvas>\n' + line
+            }
+            return line
+        }
+    }
     dependsOn nativeBuild
     from("native/target/release/${library}") { into "assets/dussek_piano/native/${arch}" }
     from('vendor/dussek/instruments') {
@@ -166,9 +195,8 @@ dependencies {
     uiTestImplementation sourceSets.main.output
     uiTestImplementation files('lib/ldlib2-neoforge-1.21.1-2.2.50-all.jar')
 
-    def lc = file('lib/ywzj_midi-1.21.1-neoforge-2.2.0.jar')
-    implementation files(lc)
-    compileOnly files(zipTree(lc).matching { include 'META-INF/jarjar/*.jar' })
+    implementation files(concertJar)
+    compileOnly files(zipTree(concertJar).matching { include 'META-INF/jarjar/*.jar' })
 }
 
 // This block of code expands all declared replace properties in the specified resource targets.

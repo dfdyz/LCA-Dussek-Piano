@@ -2,7 +2,7 @@
   "required": true,
   "package": "com.dfdyz.dpiano.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["SoundEngineExecutorMixin", "PlayNoteHandlerMixin"],
+  "client": ["SoundEngineExecutorMixin", "PlayNoteHandlerMixin", "ApricityScreenAccessor", "ScreenManagerMixin", "MidiTempoAccessor"],
   "injectors": {
     "defaultRequire": 1
   },

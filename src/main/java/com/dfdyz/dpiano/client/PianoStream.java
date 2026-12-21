@@ -1,6 +1,7 @@
 package com.dfdyz.dpiano.client;
 
 import com.dfdyz.dpiano.DussekPiano;
+import com.dfdyz.dpiano.audio.PianoSettings;
 import com.dfdyz.dpiano.audio.DussekSynth;
 import com.dfdyz.dpiano.audio.DussekSynth.Tone;
 import net.minecraft.client.sounds.AudioStream;
@@ -27,6 +28,9 @@ final class PianoStream implements AudioStream {
     }
     private volatile Input input;
     private volatile Input loaded;
+    private final float[] strings = new float[DussekSynth.KEY_COUNT * DussekSynth.KEY_STRIDE];
+    private volatile boolean snapshotRequested;
+    private Input snapshotSource;
     private final AudioFormat format;
     private final ByteBuffer[] ring = new ByteBuffer[4];
     private final ByteBuffer output;
@@ -35,20 +39,35 @@ final class PianoStream implements AudioStream {
     volatile boolean closed;
     volatile boolean ready;
     volatile boolean lidOpen;
+    volatile PianoSettings settings;
+    volatile PianoSettings.Tuning loadedTuning;
+    volatile float[] originalFelt;
     volatile boolean loadedLidOpen;
     volatile String failure;
     private final boolean[] audible = new boolean[ring.length];
     volatile long audibleReads;
     volatile int underruns;
+    private final long[] chunkTimes = new long[ring.length];
+    private volatile long outputLatency;
+    private final java.util.BitSet[] attacks = new java.util.BitSet[ring.length];
+    private final java.util.concurrent.atomic.AtomicLongArray outputAttacks = new java.util.concurrent.atomic.AtomicLongArray(128);
+
+    long outputAttackNanos(int key) { return outputAttacks.get(key); }
     private long nextTime;
 
-    PianoStream(boolean stereo, Tone tone, boolean lidOpen) {
+    long outputLatencyNanos() {
+        return outputLatency;
+    }
+
+    PianoStream(Tone tone, boolean lidOpen, PianoSettings settings) {
+        this.settings = settings;
         this.lidOpen = lidOpen;
         input = new Input(tone);
-        format = new AudioFormat(RATE, 16, stereo ? 2 : 1, true, false);
+        format = new AudioFormat(RATE, 16, 1, true, false);
         int bytes = FRAMES * 2 * format.getFrameSize();
         output = ByteBuffer.allocateDirect(bytes).order(ByteOrder.nativeOrder());
         for (int i = 0; i < ring.length; i++) {
+            attacks[i] = new java.util.BitSet(128);
             ring[i] = ByteBuffer.allocateDirect(bytes).order(ByteOrder.nativeOrder());
         }
         worker = Thread.ofPlatform().daemon().name("Dussek synthesis").start(this::run);
@@ -64,6 +83,15 @@ final class PianoStream implements AudioStream {
     Tone loadedTone() {
         Input current = loaded;
         return current != null && current == input ? current.tone : null;
+    }
+
+    // The UI owns the array until it requests another snapshot. Never wait on the audio thread.
+    float[] stringFrame() {
+        return !snapshotRequested && snapshotSource == input ? strings : null;
+    }
+
+    void requestStrings() {
+        snapshotRequested = true;
     }
 
     void enqueue(long time, int status, int key, int value) {
@@ -93,8 +121,9 @@ final class PianoStream implements AudioStream {
 
     private void synthesize(Input current) {
         boolean initialLid = lidOpen;
-        try (var synth = new DussekSynth(current.tone, initialLid)) {
+        try (var synth = new DussekSynth(current.tone, initialLid, settings)) {
             loadedLidOpen = initialLid;
+            originalFelt = synth.originalFelt();
             loaded = current;
             nextTime = 0;
             while (!closed && current == input) {
@@ -103,10 +132,12 @@ final class PianoStream implements AudioStream {
                     LockSupport.park();
                     continue;
                 }
-                loadedLidOpen = synth.updateLid(lidOpen);
+                loadedLidOpen = synth.update(lidOpen, settings);
+                loadedTuning = synth.tuning();
                 int slot = (int) (written % ring.length);
                 ByteBuffer chunk = ring[slot].clear();
                 audible[slot] = false;
+                attacks[slot].clear();
                 // Map the preceding input window onto this chunk, preserving sub-block timing.
                 long now = System.nanoTime();
                 if (nextTime == 0 || now - nextTime > 50_000_000L && current.events.isEmpty()) {
@@ -115,12 +146,18 @@ final class PianoStream implements AudioStream {
                 } else if (ready && nextTime > now) {
                     nextTime = now - 2 * RENDER_NS;
                 }
+                chunkTimes[slot] = nextTime;
                 for (int block = 0; block < 2; block++) {
                     audible[slot] |= render(synth, chunk, current.events);
                     nextTime += RENDER_NS;
                 }
                 chunk.flip();
                 written++;
+                if (snapshotRequested) {
+                    synth.readStrings(strings);
+                    snapshotSource = current;
+                    snapshotRequested = false;
+                }
                 if (written == ring.length) ready = true;
             }
         } catch (Exception | LinkageError e) {
@@ -142,6 +179,7 @@ final class PianoStream implements AudioStream {
                 break;
             }
             offset = (int) Math.max(offset, frame);
+            if (event.status == 0x90 && event.value > 0) attacks[(int) (written % ring.length)].set(event.key);
             synth.midi(offset, event.status, event.key, event.value);
         }
         ByteBuffer pcm = synth.render(FRAMES);
@@ -150,8 +188,7 @@ final class PianoStream implements AudioStream {
             float l = pcm.getFloat();
             float r = pcm.getFloat();
             peak = Math.max(peak, Math.max(Math.abs(l), Math.abs(r)));
-            if (format.getChannels() == 2) chunk.putShort(sample(l)).putShort(sample(r));
-            else chunk.putShort(sample((l + r) * 0.5f));
+            chunk.putShort(sample((l + r) * 0.5f));
         }
         return peak > 0.0001f;
     }
@@ -174,10 +211,18 @@ final class PianoStream implements AudioStream {
         if (read < written) {
             int slot = (int) (read % ring.length);
             ByteBuffer chunk = ring[slot];
+            // A replacement buffer goes behind the other three OpenAL buffers.
+            if (chunk.position() == 0) {
+                outputLatency = System.nanoTime() - chunkTimes[slot] + 3 * 2 * RENDER_NS;
+            }
             int bytes = Math.min(chunk.remaining(), output.remaining());
             output.put(0, chunk, chunk.position(), bytes).position(bytes);
             chunk.position(chunk.position() + bytes);
             if (!chunk.hasRemaining()) {
+                var keys = attacks[slot];
+                for (int key = keys.nextSetBit(0); key >= 0; key = keys.nextSetBit(key + 1)) {
+                    outputAttacks.set(key, System.nanoTime() + 3 * 2 * RENDER_NS);
+                }
                 if (audible[slot]) audibleReads++;
                 read++;
                 LockSupport.unpark(worker);

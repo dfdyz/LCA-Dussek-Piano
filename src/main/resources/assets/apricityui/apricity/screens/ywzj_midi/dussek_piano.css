@@ -1,0 +1,139 @@
+/* Registered on the Dussek instrument document only. */
+body.instrument { background: #1d1f21; color: #dce0e4; }
+.instrument .topbar {
+    background: #1d1f21;
+    color: #e2e5e8;
+    border-top: 0;
+    border-bottom: 1px solid #35393d;
+    padding: 7px 18px;
+}
+.instrument .wordmark { border-color: #42474c; font-size: 14px; }
+.instrument .mark { transform: scale(0.8); }
+.instrument .mark i { background: #60a3cb; }
+.instrument .topbar h1 { font-size: 14px; color: #bec6cd; }
+.instrument .topbar #close { border-color: #393f45; }
+.instrument #device, .instrument #midi { font-size: 11.5px; }
+.instrument .stage, .instrument .rack { background: #1d1f21; }
+.instrument .rack { padding: 18px 16px; gap: 16px; }
+.instrument .room { display: none; }
+.instrument .showcase {
+    background: #25282b;
+    border-radius: 5px;
+    margin: 12px 0;
+}
+#dussek-strings {
+    display: block;
+    flex: 0 0 auto;
+    width: 100%;
+    height: 14vh;
+    background: #0c0e18;
+    pointer-events: none;
+}
+.instrument .control-group { gap: 7px; }
+.instrument .control-group + .control-group { padding-top: 15px; border-color: #34383b; }
+.instrument label, .instrument .hint { color: #abb3bb; font-size: 12px; }
+.instrument .control-group > label { font-size: 13px; color: #c9cfd5; }
+.instrument .meter-label { margin-top: 2px; }
+.instrument .readout, .instrument #progress-value { color: #93c6e3; font-size: 12px; }
+.instrument button { text-align: center; }
+.instrument .actions button { flex: 1; }
+.instrument button, .instrument select, .instrument select option {
+    color: #dce1e6;
+    background: #2d3237;
+    border: 1px solid #343a40;
+    border-radius: 3px;
+    font-size: 12px;
+    min-height: 26px;
+    padding: 3px 8px;
+}
+.instrument select { background: #262a2e; border-color: #30353a; }
+.instrument button:hover, .instrument select:hover { background: #363e45; color: #fff; }
+.instrument button:focus, .instrument select:focus { border-color: #5a9cc4; }
+.instrument button.selected, .instrument button:active, .instrument button.primary {
+    background: #579dc7;
+    border-color: #579dc7;
+    color: #0d1b25;
+}
+.instrument button.primary:hover { background: #80bce0; }
+.instrument button:disabled { background: #25282b; border-color: #303438; color: #818a92; }
+.instrument .horizontal-fader .fader-face { background-image: none; background: #1d1f21; }
+.instrument .rack .horizontal-fader { height: 18px; }
+.instrument .rack .horizontal-fader input, .instrument .rack .fader-scale { left: 5px; width: calc(100% - 10px); }
+.instrument .rack .fader-scale .horizontal-rail { top: 7px; }
+.instrument .rack .fader-scale .fader-tick { display: none; }
+.instrument .fader-scale .horizontal-rail { background: #42484e; border: 0; height: 3px; }
+.instrument .rail-fill { position: absolute; top: 0; left: 0; width: 0; height: 3px; background: #589bc5; border-radius: 2px; }
+.instrument .fader-scale .fader-tick { background: #515961; height: 2px; }
+.instrument .fader-scale .fader-tick.major { background: #77838e; height: 4px; }
+.instrument .compass-note { color: #aeb7bf; }
+.instrument .horizontal-fader .fader-scale .fader-cap {
+    background-image: none;
+    background: #62a7d1;
+    border: 0;
+    width: 10px;
+    height: 10px;
+    top: 7px;
+    margin-left: -5px;
+    border-radius: 5px;
+    box-shadow: none;
+}
+.instrument .rack .horizontal-fader .fader-scale .fader-cap { top: 4px; }
+.instrument .horizontal-fader.fixed .fader-scale .fader-cap { background: #69717a; }
+.instrument .keybed { background: #25282b; border-top: 1px solid #383d42; }
+.instrument .keybar h2 { color: #96c8e5; font-weight: normal; font-size: 13px; }
+.instrument .keybar button { min-height: 25px; padding: 3px 10px; }
+.instrument .keybar .readout { font-size: 12px; }
+.instrument .keybar .fader-face { background: #25282b; }
+.instrument #keyboard { background: #101319; border-top: 1px solid #101319; }
+#keyboard .key {
+    min-height: 0;
+    padding: 0 0 5px;
+    background-image: none;
+    background: #dcdfe2;
+    color: #343b42;
+    border: 1px solid #292e33;
+    border-radius: 0 0 3px 3px;
+}
+#keyboard .key.sharp { background-image: none; background: #202327; color: #e4e7eb; border-color: #12151a; }
+#keyboard .key:hover { background: #c0d9e9; }
+#keyboard .key.sharp:hover { background: #344653; }
+#keyboard .key.pressed, #keyboard .key.sounding, #keyboard .key:active { background: #65abd5; color: #101e29; }
+#keyboard .key:disabled { background: #979fa6; color: #545b61; }
+#keyboard .key.sharp:disabled { background: #32363b; color: #899199; }
+#dp-panel {
+    position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+    background: #1d1f21; border: 1px solid #414950; border-radius: 5px;
+    padding: 8px 12px; overflow-y: auto; z-index: 5;
+}
+#dp-panel.hidden, #dp-panel .hidden { display: none; }
+.dp-tabs, .setting-row { display: flex; flex-direction: row; align-items: center; gap: 6px; }
+.dp-tabs { gap: 3px; padding-bottom: 4px; margin-bottom: 5px; border-bottom: 1px solid #383d42; }
+#dp-panel button { font-size: 11.5px; min-height: 22px; padding: 2px 7px; }
+#dp-panel .dp-tabs button { padding: 2px 4px; font-size: 11px; background: #1d1f21; border-color: #1d1f21; color: #adb6be; }
+#dp-panel .dp-tabs button.selected { background: #25282b; border-bottom: 2px solid #589bc5; color: #9dcfe9; }
+#dp-panel button:hover { color: #fff; background: #39434c; }
+#dp-status, .dp-space { flex: 1; text-align: right; color: #9dcfe9; font-size: 11px; }
+.setting-row { height: 28px; }
+#dp-sound-page .setting-row { height: 32px; }
+#dp-wear-page .setting-row { height: 24px; }
+.setting-row > label { width: 104px; flex-shrink: 0; }
+.dp-tip {
+    width: 15px; height: 15px; flex-shrink: 0; text-align: center;
+    font-size: 11px; line-height: 15px; color: #a7d6ef; background: #324451; border-radius: 8px;
+}
+.dp-tip:hover { color: #fff; background: #457a9c; }
+#dp-tooltip {
+    position: absolute; z-index: 100; pointer-events: none;
+    background: #252a2f; color: #dce1e6; border: 1px solid #48545e; border-radius: 5px;
+    padding: 7px 10px; font-size: 12px; line-height: 18px; text-align: left; white-space: normal;
+}
+#dp-tooltip.hidden { display: none; }
+#dp-felt-page .setting-row { gap: 4px; flex-wrap: wrap; height: auto; }
+#dp-panel #dp-felt-page button { padding: 2px 4px; }
+.setting-row .readout { width: 100px; text-align: right; font-size: 11px; }
+#dp-panel .horizontal-fader, #dp-panel select { flex: 1; min-width: 0; }
+#dp-panel .fader-tick { display: none; }
+#dp-panel .horizontal-fader .fader-cap { width: 4px; height: 14px; margin-left: -2px; top: 5px; background: #dce1e6; border-radius: 2px; }
+#dp-curve { display: block; width: 100%; height: 21vh; margin-top: 3px; cursor: crosshair; }
+#dp-graph.felt-view #dp-curve { height: 29vh; }
+.dp-help { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 6px; font-size: 10px; color: #97a4ad; margin-top: 2px; }

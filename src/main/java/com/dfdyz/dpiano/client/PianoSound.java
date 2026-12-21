@@ -1,7 +1,7 @@
 package com.dfdyz.dpiano.client;
 
 import com.dfdyz.dpiano.DussekPiano;
-import com.dfdyz.dpiano.audio.DussekSynth.Tone;
+import com.dfdyz.dpiano.PianoProfile;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.Sound;
 import net.minecraft.client.resources.sounds.TickableSoundInstance;
@@ -25,24 +25,23 @@ final class PianoSound implements TickableSoundInstance {
     private static final WeighedSoundEvents EVENTS = new WeighedSoundEvents(ID, null);
     static { EVENTS.addSound(SOUND); }
 
-    final Entity source;
+    final InstrumentEntity source;
     record Note(UUID id, long delay, float volume) {}
     final HashMap<Integer, Note> notes = new HashMap<>();
     final PianoStream stream;
-    private final boolean local;
     private boolean started;
     long lastInput = System.nanoTime();
     private float volume = 1;
     private Vec3 position = Vec3.ZERO;
 
-    PianoSound(Entity source, boolean local, Tone tone) {
+    PianoSound(InstrumentEntity source, PianoProfile profile) {
         this.source = source;
-        this.local = local;
-        stream = new PianoStream(local, tone, lidOpen());
+        stream = new PianoStream(profile.tone(), source.isSwitchableOn(), profile.settings());
     }
 
-    private boolean lidOpen() {
-        return !(source instanceof InstrumentEntity piano) || piano.isSwitchableOn();
+    void apply(PianoProfile profile) {
+        stream.settings = profile.settings();
+        if (stream.select(profile.tone())) notes.clear();
     }
 
     static boolean inRange(Entity source, Entity listener) {
@@ -62,7 +61,7 @@ final class PianoSound implements TickableSoundInstance {
         var mc = Minecraft.getInstance();
         if (source.isRemoved() || source.level() != mc.level || mc.player == null
                 || !inRange(source, mc.player)) stream.close();
-        stream.lidOpen = lidOpen();
+        stream.lidOpen = source.isSwitchableOn();
         if (isStopped() || !stream.ready) return;
         if (!started) {
             tick();
@@ -80,18 +79,16 @@ final class PianoSound implements TickableSoundInstance {
     @Override public Sound getSound() { return SOUND; }
     @Override public SoundSource getSource() { return SoundSource.BLOCKS; }
     @Override public boolean isLooping() { return false; }
-    @Override public boolean isRelative() { return local; }
+    @Override public boolean isRelative() { return false; }
     @Override public int getDelay() { return 0; }
     @Override public float getVolume() { return volume; }
     @Override public float getPitch() { return 1; }
     @Override public double getX() { return position.x; }
     @Override public double getY() { return position.y; }
     @Override public double getZ() { return position.z; }
-    @Override public Attenuation getAttenuation() { return local ? Attenuation.NONE : Attenuation.LINEAR; }
+    @Override public Attenuation getAttenuation() { return Attenuation.LINEAR; }
     @Override public boolean isStopped() { return stream.closed; }
     @Override public void tick() {
-        if (!local) {
-            position = MidiSound.calRelativePos(source.position(), 1.0 / AllConfigs.common.soundDistanceMultiplier.get());
-        }
+        position = MidiSound.calRelativePos(source.position(), 1.0 / AllConfigs.common.soundDistanceMultiplier.get());
     }
 }
