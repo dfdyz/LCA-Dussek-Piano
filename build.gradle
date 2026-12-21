@@ -40,14 +40,18 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 def library = System.mapLibraryName('dussek_jni')
 def arch = System.getProperty('os.arch').toLowerCase(Locale.ROOT).replace('amd64', 'x86_64')
-def nativeBuild = tasks.register('nativeBuild', Exec) {
+def dussekLibrary = file("native/target/release/${library}")
+def buildDussekNative = tasks.register('buildDussekNative', Exec) {
+    group = 'native'
+    description = 'Build the Dussek JNI library with Cargo.'
     workingDir 'native'
     commandLine 'cargo', 'build', '--locked', '--release', '--target-dir', 'target'
     inputs.files('native/Cargo.toml', 'native/Cargo.lock', 'vendor/dussek/engine/Cargo.toml')
     inputs.dir('native/src')
     inputs.dir('vendor/dussek/engine/src')
-    outputs.file("native/target/release/${library}")
+    outputs.file(dussekLibrary)
 }
+tasks.register('nativeBuild') { dependsOn buildDussekNative }
 
 def defaultSurge = file('vendor/surge/CMakeLists.txt').isFile() ? 'vendor/surge' : '../surge'
 def surgeSource = file(providers.gradleProperty('surgeSource').getOrElse(defaultSurge))
@@ -97,10 +101,16 @@ if (!providers.gradleProperty('serverOnly').isPresent()) {
         environment 'JAVA_HOME', jdk.get().metadata.installationPath.asFile.absolutePath
         commandLine 'cmake', '--build', surgeBuild, '--config', 'Release', '--target', 'surge_jni'
     }
-    def bundleSurge = tasks.register('bundleSurge', Zip) {
+    // Keep packaged native artifacts outside build/ so clean only removes intermediates.
+    def platform = System.getProperty('os.name').toLowerCase(Locale.ROOT).split(' ')[0]
+    def bundleDir = file("native-surge/target/${platform}-${arch}")
+    def surgeBundle = new File(bundleDir, 'bundle.zip')
+    def buildSurgeNative = tasks.register('buildSurgeNative', Zip) {
+        group = 'native'
+        description = 'Build the Surge JNI library and package its runtime data.'
         dependsOn buildSurge
         archiveFileName = 'bundle.zip'
-        destinationDirectory = layout.buildDirectory.dir('surge-bundle')
+        destinationDirectory = bundleDir
         preserveFileTimestamps = false
         reproducibleFileOrder = true
         from(new File(surgeBuild, "bin/${surgeLibrary}"))
@@ -111,8 +121,16 @@ if (!providers.gradleProperty('serverOnly').isPresent()) {
             into 'data'
         }
     }
+    tasks.register('bundleSurge', Copy) {
+        from(buildSurgeNative)
+        into layout.buildDirectory.dir('surge-bundle')
+    }
     tasks.named('processResources') {
-        from(bundleSurge) { into "dussek_piano/surge/${arch}" }
+        mustRunAfter buildSurgeNative
+        doFirst {
+            if (!surgeBundle.isFile()) throw new GradleException('Missing Surge bundle. Run gradlew buildSurgeNative first.')
+        }
+        from(surgeBundle) { into "dussek_piano/surge/${arch}" }
         from(new File(surgeSource, 'LICENSE')) { into 'dussek_piano/surge' }
         from(new File(surgeSource, 'libs')) {
             include '*/LICENSE*', '*/COPYING', 'sst/*/LICENSE*', 'eurorack/eurorack/stmlib/LICENSE',
@@ -172,8 +190,11 @@ tasks.named('processResources') {
             return line
         }
     }
-    dependsOn nativeBuild
-    from("native/target/release/${library}") { into "assets/dussek_piano/native/${arch}" }
+    mustRunAfter buildDussekNative
+    doFirst {
+        if (!dussekLibrary.isFile()) throw new GradleException('Missing Dussek library. Run gradlew buildDussekNative first.')
+    }
+    from(dussekLibrary) { into "assets/dussek_piano/native/${arch}" }
     from('vendor/dussek/instruments') {
         include 'grand_a/*', 'grand_b/*', 'grand_c/*', 'grand_d/*', 'grand_e/*'
         into 'assets/dussek_piano'

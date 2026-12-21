@@ -27,5 +27,11 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
 
+      - name: Prepare Surge XT sources
+        run: python3 tools/prepare_surge.py
+
+      - name: Build native libraries
+        run: ./gradlew buildDussekNative buildSurgeNative
+
       - name: Build with Gradle
         run: ./gradlew build

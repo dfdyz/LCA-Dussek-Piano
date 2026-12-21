@@ -8,7 +8,15 @@ git submodule update --init vendor/dussek
 python tools/prepare_surge.py
 ```
 
-Build with JDK 21, Rust supporting edition 2024, CMake 3.22+ and a C++20 compiler using `./gradlew build` (Windows `.\gradlew.bat build`). The first CMake configure fetches a pinned dr_flac header. The JAR contains the native libraries for the build platform. Windows x86_64 is tested. `-PserverOnly` omits the Surge client library and bundle.
+Use JDK 21, Rust supporting edition 2024, CMake 3.22+ and a C++20 compiler. Run these tasks once for the current platform (use `.\gradlew.bat` on Windows).
+
+```sh
+./gradlew buildDussekNative
+./gradlew buildSurgeNative
+./gradlew build
+```
+
+For Java and UI changes run `./gradlew build`. Both native outputs survive `clean`. Rerun the corresponding native task after changing Rust, C++, JNI bindings or bundled Surge data. The first CMake configure fetches a pinned dr_flac header. Windows x86_64 is tested. `-PserverOnly` omits the Surge client library and bundle.
 
 An existing Surge checkout can be verified with `python tools/prepare_surge.py --check ../surge` and selected with `-PsurgeSource=../surge`. Gradle looks in vendor/surge first and then ../surge. Regenerate the editor connector table with `python tools/export_surge_skin.py` when updating the upstream skin. Run all three in-game scenarios with `./gradlew runUiTest -PldTest=group:dussek_piano` or select one with `-PldTest=conductor`, `-PldTest=grand_a` or `-PldTest=surge_xt`.
 

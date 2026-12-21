@@ -1,5 +1,6 @@
 ### Gradle ###
 native/target/
+native-surge/target/
 /vendor/surge/
 .gradle
 build/
